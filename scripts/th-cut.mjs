@@ -263,19 +263,19 @@ segs.length = 0; segs.push(...segs2);
 
 // ---- restarts inside one breath. Each short piece is transcribed on its own; when its
 // words start again in the piece right after it, the first attempt is dropped and the last one kept.
-const WHISPER = (await import('./lib/tools.mjs')).WHISPER;
+const {WHISPER, whisperSync} = await import('./lib/tools.mjs');
 const MODEL = path.join(root, 'models', 'ggml-large-v3-turbo.bin');
 function heard(take, a, b) {
   const tmpw = path.join(dir, `.piece-${process.pid}.wav`);
   run('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-ss', a.toFixed(3), '-to', b.toFixed(3), '-i', path.join(root, cfg.takes[take].file), '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', tmpw]);
-  const r = spawnSync(WHISPER, ['-m', MODEL, '-f', tmpw, '-l', 'en', '-nt', '-np', '-t', '6'], {encoding: 'utf8'});
+  const r = whisperSync(['-m', MODEL, '-f', tmpw, '-l', 'en', '-nt', '-np', '-t', '6']);
   fs.rmSync(tmpw, {force: true});
   return (r.stdout || '').split(/\s+/).map(tok).filter(Boolean);
 }
 function heardWords(take, a, b) { // word timings inside one short piece (absolute take seconds)
   const tmpw = path.join(dir, `.piece-${process.pid}.wav`), base = path.join(dir, `.piece-${process.pid}`);
   run('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-ss', a.toFixed(3), '-to', b.toFixed(3), '-i', path.join(root, cfg.takes[take].file), '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', tmpw]);
-  spawnSync(WHISPER, ['-m', MODEL, '-f', tmpw, '-l', 'en', '-ml', '1', '-sow', '-oj', '-of', base, '-t', '6'], {encoding: 'utf8'});
+  whisperSync(['-m', MODEL, '-f', tmpw, '-l', 'en', '-ml', '1', '-sow', '-oj', '-of', base, '-t', '6']);
   const out = [];
   try {
     for (const seg of JSON.parse(fs.readFileSync(base + '.json', 'utf8')).transcription ?? []) {

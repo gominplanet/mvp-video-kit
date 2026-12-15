@@ -31,3 +31,15 @@ export const REMOTION = [process.execPath, path.join(root, 'node_modules', '@rem
 // Python: python3 on a Mac; on Windows the python.org install is "python" (or the "py" launcher).
 export const PYTHON = WIN ? (onPath('python') ? 'python' : 'py') : 'python3';
 export {onPath};
+
+// whisper-cli, tried again on failure and then on the CPU (-ng): it sometimes fails on the graphics chip of a
+// virtual or busy machine. Returns the last result; its status is 0 when one attempt worked.
+export function whisperSync(args, opts = {}) {
+  let r;
+  for (const extra of [[], [], ['-ng']]) {
+    r = spawnSync(WHISPER, [...args, ...extra], {encoding: 'utf8', maxBuffer: 1 << 26, ...opts});
+    if (r.status === 0) return r;
+  }
+  console.error(`whisper failed: ${(r.error?.message ?? (r.stderr || '')).trim().split(/\r?\n/).slice(-3).join(' / ')}`);
+  return r;
+}

@@ -23,7 +23,7 @@ if (!found) { console.error(`video ${cfg.script.id ?? cfg.script.n} not found in
 const script = {...found, beats: (found.beats ?? found.lines).map((b) => ({...b, say: b.said ?? b.say ?? b.text}))};
 const ALIAS = Object.fromEntries('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ').map((w, i) => [String(i), w])); // digits and number words count as the same
 const tok = (w) => { const t = w.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, ''); return ALIAS[t] ?? t; };
-const WHISPER = (await import('./lib/tools.mjs')).WHISPER;
+const {WHISPER, whisperSync} = await import('./lib/tools.mjs');
 const MODEL = path.join(root, 'models', 'ggml-large-v3-turbo.bin');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'th-verify-'));
@@ -34,7 +34,7 @@ const parts = [];
 for (let a = 0; a < dur - 0.5; a += 12) {
   const cw = path.join(tmp, `w${a}.wav`);
   spawnSync(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-y', '-ss', String(a), '-to', String(Math.min(dur, a + 13)), '-i', wav, '-c:a', 'pcm_s16le', cw], {env});
-  parts.push((spawnSync(WHISPER, ['-m', MODEL, '-f', cw, '-l', 'en', '-nt', '-np', '-t', '6'], {encoding: 'utf8'}).stdout || '').trim());
+  parts.push((whisperSync(['-m', MODEL, '-f', cw, '-l', 'en', '-nt', '-np', '-t', '6']).stdout || '').trim());
 }
 fs.rmSync(tmp, {recursive: true, force: true});
 // Join windows, dropping the words a window repeats from the one before (the 1 s overlap).

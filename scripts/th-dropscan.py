@@ -8,7 +8,7 @@
 import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import subprocess, os, json, re, sys, difflib
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER; C = B; env = ENV
+import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER, run_whisper; C = B; env = ENV
 import tempfile
 T=tempfile.mkdtemp(prefix='th-dropscan-')
 norm=lambda s: re.sub(r"[^a-z0-9']",'',s.lower())
@@ -21,7 +21,7 @@ for d in sys.argv[1:]:
     while a < dur-0.5:
         w=f'{T}/w.wav'
         subprocess.run([FFMPEG,'-v','error','-y','-ss',f'{a:.2f}','-t','7','-i',src,'-vn','-ar','16000','-ac','1','-c:a','pcm_s16le',w],env=env,check=True)
-        r=subprocess.run([WHISPER,'-m',os.path.join(ROOT,'models/ggml-large-v3-turbo.bin'),'-f',w,'-ml','1','-sow','-np'],capture_output=True,encoding='utf-8', errors='replace')
+        r=run_whisper(['-m',os.path.join(ROOT,'models/ggml-large-v3-turbo.bin'),'-f',w,'-ml','1','-sow','-np'])
         for l in r.stdout.splitlines():
             if ']' in l and l.split(']')[-1].strip():
                 s=sum(float(x)*m for x,m in zip(l[1:13].split(':'),(3600,60,1)))

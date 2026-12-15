@@ -76,13 +76,19 @@ async function transcribe(i, [ka, kb]) {
   const [a, b] = ctx[i] ?? [ka, kb];
   const cw = path.join(tmp, `c${i}.wav`);
   spawnSync(FF, ['-hide_banner', '-v', 'error', '-y', '-ss', a.toFixed(3), '-to', b.toFixed(3), '-i', wav, '-c:a', 'pcm_s16le', cw], {env});
-  await new Promise((res) => {
-    const p = spawn(cli, ['-m', model, '-f', cw, '-l', 'en', '-ml', '1', '-sow', '-oj', '-of', path.join(tmp, `c${i}`), '-t', '3',
-      '--prompt', process.env.TH_PROMPT ?? ''], {stdio: 'ignore'});
-    p.on('close', res);
-  });
   const jf = path.join(tmp, `c${i}.json`);
-  if (!fs.existsSync(jf)) return [];
+  // a failed run is tried again, then on the CPU (-ng): whisper sometimes fails on a virtual or busy machine's GPU
+  let err = '';
+  for (const extra of [[], [], ['-ng']]) {
+    if (fs.existsSync(jf)) break;
+    err = await new Promise((res) => {
+      const p = spawn(cli, ['-m', model, '-f', cw, '-l', 'en', '-ml', '1', '-sow', '-oj', '-of', path.join(tmp, `c${i}`), '-t', '3',
+        '--prompt', process.env.TH_PROMPT ?? '', ...extra], {stdio: ['ignore', 'ignore', 'pipe']});
+      let e = ''; p.stderr.on('data', (d) => { e += d; });
+      p.on('close', (code) => res(code === 0 ? '' : e));
+    });
+  }
+  if (!fs.existsSync(jf)) { console.error(`whisper failed on ${a.toFixed(1)}-${b.toFixed(1)} s: ${err.trim().split(/\r?\n/).slice(-2).join(' / ')}`); return []; }
   const words = [];
   for (const seg of JSON.parse(fs.readFileSync(jf, 'utf8')).transcription ?? []) {
     const raw = String(seg.text ?? ''), text = raw.trim();

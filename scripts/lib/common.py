@@ -46,18 +46,30 @@ def levels(a, rate=16000, hop_s=0.01):
     return [20 * math.log10(max(1, math.sqrt(sum(x * x for x in a[i:i + hop]) / hop))) for i in range(0, len(a) - hop + 1, hop)]
 
 
+def run_whisper(args):
+    """whisper-cli with these arguments. A failure is tried again, then on the CPU (-ng): whisper sometimes fails on
+    the graphics chip of a virtual or busy machine. If all three fail, its own error is shown."""
+    errs = []
+    for extra in ([], [], ['-ng']):
+        r = subprocess.run([WHISPER, *args, *extra], capture_output=True, encoding='utf-8', errors='replace')
+        if r.returncode == 0:
+            if errs: print(f'  (whisper needed {len(errs) + 1} tries)', file=__import__('sys').stderr)
+            return r
+        errs.append(f'exit {r.returncode}: ' + ' / '.join((r.stderr or r.stdout or '').strip().splitlines()[-3:]))
+    raise SystemExit('whisper failed:\n  ' + '\n  '.join(errs))
+
+
 def whisper(src, prompt='', words=True):
     """Whisper on a file: word list [{text, start, end}] (words=True) or plain text."""
     if not WHISPER or not os.path.exists(MODEL):
-        raise SystemExit('whisper is not installed: run ./setup.sh')
+        raise SystemExit('whisper is not installed: run the installer again (setup.sh on a Mac, setup.cmd on Windows)')
     t = tempfile.mkdtemp()
     ff('-i', src, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', t + '/a.wav')
     if not words:
-        r = subprocess.run([WHISPER, '-m', MODEL, '-f', t + '/a.wav', '-nt', '-np', '-l', 'en', '--prompt', prompt], capture_output=True, encoding='utf-8', errors='replace')
+        r = run_whisper(['-m', MODEL, '-f', t + '/a.wav', '-nt', '-np', '-l', 'en', '--prompt', prompt])
         shutil.rmtree(t, ignore_errors=True)
         return r.stdout.strip().replace('\n', ' ')
-    subprocess.run([WHISPER, '-m', MODEL, '-f', t + '/a.wav', '-l', 'en', '-np', '-ml', '1', '-sow', '-ojf', '-of', t + '/w', '--prompt', prompt],
-                   capture_output=True, check=True)
+    run_whisper(['-m', MODEL, '-f', t + '/a.wav', '-l', 'en', '-np', '-ml', '1', '-sow', '-ojf', '-of', t + '/w', '--prompt', prompt])
     out = []
     for s in json.load(open(t + '/w.json', encoding='utf-8'))['transcription']:
         raw = s['text']; txt = raw.strip()

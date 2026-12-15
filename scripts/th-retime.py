@@ -11,7 +11,7 @@ Lists every word that moves by --min seconds or more. --write saves words.json (
 import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import array, difflib, json, math, os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER; env = ENV
+import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER, run_whisper; env = ENV
 MODEL = ROOT + '/models/ggml-large-v3-turbo.bin'; TMP = tempfile.mkdtemp(); HOP = 0.02
 
 def wav(src, a, b, out):
@@ -39,7 +39,7 @@ def runs(Q, a, b, least):  # pauses of `least` s or more between a and b
     return r
 def hear(src, a, b):
     wav(src, a, b + 0.1, TMP + '/w.wav')
-    subprocess.run([WHISPER, '-m', MODEL, '-f', TMP + '/w.wav', '-l', 'en', '-np', '-ojf', '-of', TMP + '/w', '-dtw', 'large.v3.turbo', '-nfa'], capture_output=True, check=True)
+    run_whisper(['-m', MODEL, '-f', TMP + '/w.wav', '-l', 'en', '-np', '-ojf', '-of', TMP + '/w', '-dtw', 'large.v3.turbo', '-nfa'])
     out = []
     for seg in json.load(open(TMP + '/w.json', encoding='utf-8'))['transcription']:
         for x in seg['tokens']:
