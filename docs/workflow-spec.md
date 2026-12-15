@@ -366,7 +366,7 @@ Insert fields:
 
 ## 7. Talking heads: the cut
 
-1. **Lip sync first.** If you recorded with a wireless mic or a separate recorder, the sound can be early or late by 100-150 ms, which reads as bad dubbing. Claude measures it on the original take before cutting (Mac extra):
+1. **Lip sync first.** If you recorded with a wireless mic or a separate recorder, the sound can be early or late by 100-150 ms, which reads as bad dubbing. Claude measures it on the original take before cutting (Mac only for now):
    ```bash
    scripts/.bin/lip-landmarks footage/<brand>/h264/take.mp4 > lips.txt
    python3 scripts/lip-offset.py lips.txt footage/<brand>/h264/take.mp4
@@ -458,7 +458,7 @@ Each of these cost a rejected render. They apply to every brand.
 - **HEVC and long-GOP footage flash wrong frames.** The renderer mis-seeks it: a frame from another shot appears mid-shot. Always edit from short-GOP H.264 copies (`prep-footage.mjs`) at the footage's own frame rate (never forced to 30 fps for talking faces or footage that will be slowed).
 - **Check lip sync on talking heads recorded with a wireless mic.** The original can be 100-150 ms off in either direction. Matching the render to the original isn't enough; measure the original (`lip-landmarks` + `lip-offset.py`).
 - **Phone clips can jump once about 1.5 s into a recording.** Start shots after it.
-- **Never write output to a path that could equal an input.** Mac disks usually ignore capital letters: `Acme/clip.mp4` and `acme/clip.mp4` are the same file. A conversion with the output "next to" the original once overwrote someone's only copy. Converted copies go to a folder with a clearly different name (`h264/`), and nothing is ever written with an overwrite flag onto a possible original.
+- **Never write output to a path that could equal an input.** Mac and Windows disks usually ignore capital letters: `Acme/clip.mp4` and `acme/clip.mp4` are the same file. A conversion with the output "next to" the original once overwrote someone's only copy. Converted copies go to a folder with a clearly different name (`h264/`), and nothing is ever written with an overwrite flag onto a possible original.
 
 **Compliance**
 - **Fix compliance in the edit; don't just flag it.** Another brand's logo, a store card, a drinks can, an address: trim around it, zoom or reframe it out, cover it with a label-maker strip, or swap the shot. Keep any required action (an uncut demo) intact by pushing in with `zoom` and `focus`. Do this before the first render.

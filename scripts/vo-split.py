@@ -14,6 +14,7 @@ For each video it writes voiceovers/<brand>/<ID>-voice.mp3 and <ID>-words.json, 
 It prints, per video, the lines it could not find (record those again) and the lines it found with a different wording
 (the captions will follow what you said). --show prints the plan and writes nothing.
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import array, json, os, re, subprocess, sys, tempfile, difflib
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
 from common import ROOT, ff, pcm, levels, tok, toks, write_wav
@@ -26,7 +27,7 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 SHOW = '--show' in sys.argv
 if len(args) < 2:
     sys.exit(__doc__)
-scripts = json.load(open(args[0]))
+scripts = json.load(open(args[0], encoding='utf-8'))
 brand = scripts.get('brand') or os.path.basename(os.path.dirname(os.path.abspath(args[0])))
 videos = scripts['videos']
 outdir = os.path.join(ROOT, 'voiceovers', brand)
@@ -49,7 +50,7 @@ for f in args[1:]:
     # chunked at real pauses: one whisper pass over a whole recording skips repeated attempts and drifts
     wj = os.path.join(tempfile.mkdtemp(), 'words.json')
     subprocess.run(['node', os.path.join(ROOT, 'scripts', 'th-transcribe.mjs'), f, wj], check=True, env={**os.environ, 'TH_PROMPT': prompt}, stdout=subprocess.DEVNULL)
-    W = [w for w in json.load(open(wj))['words'] if w['text'].strip()]
+    W = [w for w in json.load(open(wj, encoding='utf-8'))['words'] if w['text'].strip()]
     slates = []
     for i, w in enumerate(W[:-1]):
         if tok(w['text']) in ('video', 'take') and (tok(W[i + 1]['text']) in NUM or tok(W[i + 1]['text']).isdigit()):
@@ -185,7 +186,7 @@ for f, a, W, t0, t1, v in segments:
     ff('-i', wav, '-c:a', 'libmp3lame', '-b:a', '192k', os.path.join(outdir, f"{v['id']}-voice.mp3"))
     os.remove(wav)
     json.dump({'source': 'vo-split (whisper, re-time with th-retime.py in the edit)', 'audio_duration_secs': round(dur, 3), 'words': words},
-              open(os.path.join(outdir, f"{v['id']}-words.json"), 'w'), indent=1)
+              open(os.path.join(outdir, f"{v['id']}-words.json"), 'w', encoding='utf-8'), indent=1)
 
 print(json.dumps(report, indent=1, ensure_ascii=False))
 todo = [k for k, r in report.items() if r.get('missing')]

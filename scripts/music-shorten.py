@@ -12,10 +12,11 @@ track's own ending stay as they are.
 --trim-start drops the opening instead (up to the strongest kick that fits), for a track whose harmony doesn't repeat
 within reach of a cut : no join at all, the music starts on a downbeat.
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import array, math, os, subprocess, sys, wave
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-B = os.path.join(root, 'node_modules/@remotion/compositor-darwin-' + ('arm64' if __import__('os').uname().machine == 'arm64' else 'x64') + '')
+import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER; env = ENV
 env = {**os.environ, 'DYLD_LIBRARY_PATH': B}
 RATE = 44100
 
@@ -31,7 +32,7 @@ if len(args) != 3: sys.exit(__doc__)
 src, target, out = args[0], float(args[1]), args[2]
 
 tmp = out + '.in.wav'
-subprocess.check_call([B + '/ffmpeg', '-v', 'error', '-y', '-i', src, '-ac', '2', '-ar', str(RATE), '-c:a', 'pcm_s16le', tmp], env=env)
+subprocess.check_call([FFMPEG, '-v', 'error', '-y', '-i', src, '-ac', '2', '-ar', str(RATE), '-c:a', 'pcm_s16le', tmp], env=env)
 with wave.open(tmp) as w: x = array.array('h', w.readframes(w.getnframes()))
 os.remove(tmp)
 n = len(x) // 2
@@ -89,7 +90,7 @@ if trim_start:
     tempo = len(y) / 2 / RATE / target
     wav = out + '.cut.wav'
     with wave.open(wav, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(y.tobytes())
-    subprocess.check_call([B + '/ffmpeg', '-v', 'error', '-y', '-i', wav, '-af', f'atempo={tempo:.5f}', '-c:a', 'libmp3lame', '-b:a', '192k', out], env=env)
+    subprocess.check_call([FFMPEG, '-v', 'error', '-y', '-i', wav, '-af', f'atempo={tempo:.5f}', '-c:a', 'libmp3lame', '-b:a', '192k', out], env=env)
     os.remove(wav)
     print(f'{os.path.basename(src)}: {dur:.2f}s -> {target:.2f}s  starts at {k0 * HOP:.2f}s (kick {oL[k0]:.2f}), atempo {tempo:.4f}')
     sys.exit(0)
@@ -110,7 +111,7 @@ cands.sort(reverse=True)
 # agree, or the cut jumps chords mid-progression even when the drums line up
 cfs = 8000
 tmpc = out + '.c.wav'
-subprocess.check_call([B + '/ffmpeg', '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', str(cfs), '-c:a', 'pcm_s16le', tmpc], env=env)
+subprocess.check_call([FFMPEG, '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', str(cfs), '-c:a', 'pcm_s16le', tmpc], env=env)
 with wave.open(tmpc) as w: xc = array.array('h', w.readframes(w.getnframes()))
 os.remove(tmpc)
 GF = [(pc, 2 * math.cos(2 * math.pi * 130.81 * 2 ** ((pc + 12 * o) / 12) / cfs)) for o in range(3) for pc in range(12)]
@@ -160,7 +161,7 @@ tempo = mid / target
 
 wav = out + '.cut.wav'
 with wave.open(wav, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(y.tobytes())
-subprocess.check_call([B + '/ffmpeg', '-v', 'error', '-y', '-i', wav, '-af', f'atempo={tempo:.5f}', '-c:a', 'libmp3lame', '-b:a', '192k', out], env=env)
+subprocess.check_call([FFMPEG, '-v', 'error', '-y', '-i', wav, '-af', f'atempo={tempo:.5f}', '-c:a', 'libmp3lame', '-b:a', '192k', out], env=env)
 os.remove(wav)
 print(f'{os.path.basename(src)}: {dur:.2f}s -> {target:.2f}s  cut {t1:.2f}-{t2:.2f}s ({t2 - t1:.2f}s out), match: kick {sc[1]:.2f}, hats {sc[2]:.2f}, level {diff:.1f} dB, harmony {hA:.2f}/{hB:.2f}; '
       f'atempo {tempo:.4f}; splice at {(t1 - 0.005) / tempo:.2f}s of the output')

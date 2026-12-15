@@ -9,6 +9,7 @@ instead (use it when music-shorten reports a poor match). A track more than 8 % 
 one, or repeat a stretch of it by hand with scripts/music-lengthen.py (see its notes). Then it is levelled to -20 LUFS. Check the result ends with the video, not before.
 Run scripts/music-voicecheck.py on every new track first.
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
 from common import ROOT, ff, duration
@@ -21,7 +22,7 @@ have = duration(src); src2, af = src, ''
 tmp = tempfile.mkdtemp()
 if have / need > 1.08:
     src2 = os.path.join(tmp, 'short.mp3')
-    subprocess.check_call(['python3', os.path.join(ROOT, 'scripts/music-shorten.py'), src, f'{need:.3f}', src2] + (['--trim-start'] if '--trim-start' in sys.argv else []))
+    subprocess.check_call([sys.executable, os.path.join(ROOT, 'scripts/music-shorten.py'), src, f'{need:.3f}', src2] + (['--trim-start'] if '--trim-start' in sys.argv else []))
 elif have / need < 0.92:
     sys.exit(f'{src} is {have:.1f}s, the video needs {need:.1f}s: make a longer track, or see scripts/music-lengthen.py')
 else:

@@ -10,7 +10,7 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 // --index footage/<brand>/.index/index.json; fingerprints.json is written beside it.
 const ii = process.argv.indexOf('--index');
 const indexFile = path.resolve(root, ii > 0 ? process.argv[ii + 1] : 'footage/.index/index.json');
@@ -21,7 +21,7 @@ const todo = index.filter((c) => (c.kind ?? 'video') === 'video' && c.duration >
 
 const hashClip = (file) => new Promise((resolve) => {
   // The bundled ffmpeg has no fps filter: -r 2 on the output samples two frames a second.
-  const p = spawn(path.join(BIN, 'ffmpeg'), ['-nostdin', '-v', 'error', '-i', path.join(root, file), '-an', '-vf', 'scale=9:8:flags=area,format=gray', '-r', '2', '-c:v', 'rawvideo', '-f', 'image2pipe', 'pipe:1'],
+  const p = spawn(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-nostdin', '-v', 'error', '-i', path.join(root, file), '-an', '-vf', 'scale=9:8:flags=area,format=gray', '-r', '2', '-c:v', 'rawvideo', '-f', 'image2pipe', 'pipe:1'],
     {env: {...process.env, DYLD_LIBRARY_PATH: BIN}, stdio: ['ignore', 'pipe', 'ignore']});
   const chunks = [];
   p.stdout.on('data', (d) => chunks.push(d));

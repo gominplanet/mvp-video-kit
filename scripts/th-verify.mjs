@@ -10,7 +10,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
 const folder = process.argv[2];
 const editsArg = process.argv.indexOf('--edits'); // --edits <dir>: another folder of edit folders (edits/<brand>)
@@ -23,17 +23,17 @@ if (!found) { console.error(`video ${cfg.script.id ?? cfg.script.n} not found in
 const script = {...found, beats: (found.beats ?? found.lines).map((b) => ({...b, say: b.said ?? b.say ?? b.text}))};
 const ALIAS = Object.fromEntries('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ').map((w, i) => [String(i), w])); // digits and number words count as the same
 const tok = (w) => { const t = w.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, ''); return ALIAS[t] ?? t; };
-const WHISPER = ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-cli'].find((x) => fs.existsSync(x));
+const WHISPER = (await import('./lib/tools.mjs')).WHISPER;
 const MODEL = path.join(root, 'models', 'ggml-large-v3-turbo.bin');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'th-verify-'));
 const wav = path.join(tmp, 'v.wav');
-spawnSync(path.join(BIN, 'ffmpeg'), ['-v', 'error', '-y', '-i', path.join(dir, 'voice-19lufs.mp3'), '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav], {env});
-const dur = +JSON.parse(spawnSync(path.join(BIN, 'ffprobe'), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', wav], {env, encoding: 'utf8'}).stdout).format.duration;
+spawnSync(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-y', '-i', path.join(dir, 'voice-19lufs.mp3'), '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav], {env});
+const dur = +JSON.parse(spawnSync(path.join(BIN, 'ffprobe' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', wav], {env, encoding: 'utf8'}).stdout).format.duration;
 const parts = [];
 for (let a = 0; a < dur - 0.5; a += 12) {
   const cw = path.join(tmp, `w${a}.wav`);
-  spawnSync(path.join(BIN, 'ffmpeg'), ['-v', 'error', '-y', '-ss', String(a), '-to', String(Math.min(dur, a + 13)), '-i', wav, '-c:a', 'pcm_s16le', cw], {env});
+  spawnSync(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-y', '-ss', String(a), '-to', String(Math.min(dur, a + 13)), '-i', wav, '-c:a', 'pcm_s16le', cw], {env});
   parts.push((spawnSync(WHISPER, ['-m', MODEL, '-f', cw, '-l', 'en', '-nt', '-np', '-t', '6'], {encoding: 'utf8'}).stdout || '').trim());
 }
 fs.rmSync(tmp, {recursive: true, force: true});

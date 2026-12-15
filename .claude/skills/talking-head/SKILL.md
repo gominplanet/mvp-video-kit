@@ -7,7 +7,8 @@ description: Cut a talking-head video from the creator's takes to camera - keep 
 
 1. **Takes.** Copies first: `node scripts/prep-footage.mjs footage/<brand>/originals footage/<brand>/h264`.
    Words per take: `node scripts/th-transcribe.mjs footage/<brand>/h264/<take>.mp4 edits/<brand>/<folder>/take1-words.json`.
-2. **Lip sync.** If they used a wireless mic or a separate recorder, measure it once per take:
+2. **Lip sync** (Mac only for now: on Windows, skip this and ask the creator to watch the first render's lips). If they
+   used a wireless mic or a separate recorder, measure it once per take:
    `scripts/.bin/lip-landmarks footage/<brand>/h264/<take>.mp4 > /tmp/lips.txt` then
    `python3 scripts/lip-offset.py /tmp/lips.txt footage/<brand>/h264/<take>.mp4` at two or three `TH` values. A steady
    offset over 40 ms needs fixing (shift the picture by whole frames); tell the creator what you found.

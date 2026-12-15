@@ -7,6 +7,7 @@ Lines come from the edit's plan.json (B-roll ad) or the script named in takes.js
 video skips words; one short cut per line doesn't. "??" lines need a listen: a clipped word, a doubled word, a line
 that runs into the next one. Also lists any word said while no caption is on screen.
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import difflib, json, os, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
 from common import ROOT, ff, whisper, toks, same_words
@@ -14,12 +15,12 @@ from common import ROOT, ff, whisper, toks, same_words
 if len(sys.argv) < 3:
     sys.exit(__doc__)
 video, d = sys.argv[1], sys.argv[2]
-ws = json.load(open(os.path.join(d, 'words.json')))['words']
-e = json.load(open(os.path.join(d, 'edit.json'))); fps = e.get('fps', 30)
+ws = json.load(open(os.path.join(d, 'words.json'), encoding='utf-8'))['words']
+e = json.load(open(os.path.join(d, 'edit.json'), encoding='utf-8')); fps = e.get('fps', 30)
 if os.path.exists(os.path.join(d, 'plan.json')):
-    lines = [l['text'] for l in json.load(open(os.path.join(d, 'plan.json')))['lines']]
+    lines = [l['text'] for l in json.load(open(os.path.join(d, 'plan.json'), encoding='utf-8'))['lines']]
 elif os.path.exists(os.path.join(d, 'takes.json')):
-    cfg = json.load(open(os.path.join(d, 'takes.json'))); data = json.load(open(os.path.join(ROOT, cfg['script']['file'])))
+    cfg = json.load(open(os.path.join(d, 'takes.json'), encoding='utf-8')); data = json.load(open(os.path.join(ROOT, cfg['script']['file']), encoding='utf-8'))
     v = next(x for x in data.get('videos', data.get('scripts', [])) if x.get('id', x.get('n')) == cfg['script'].get('id', cfg['script'].get('n')))
     lines = [b.get('said') or b.get('say') or b.get('text') for b in v.get('lines', v.get('beats', []))]
 else:  # sentences of words.json

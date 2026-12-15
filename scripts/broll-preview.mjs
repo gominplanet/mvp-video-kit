@@ -13,7 +13,7 @@ import sharp from 'sharp';
 
 const run = promisify(execFile);
 const root = path.resolve(import.meta.dirname, '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
 const one = process.argv.includes('--one'); // one frame per shot (middle), for reviewing many edits
 const argv = process.argv.filter((a) => a !== '--one');
@@ -39,7 +39,7 @@ for (const [i, s] of edit.shots.entries()) {
     if (e?.kind === 'image') png = await sharp(path.join(root, e.file)).resize(W, H, {fit: s.fit === 'contain' ? 'contain' : 'cover', background: s.background ?? '#000'}).png().toBuffer();
     else if (e) {
       try {
-        png = (await run(path.join(BIN, 'ffmpeg'), ['-v', 'error', '-ss', Math.max(0, t).toFixed(2), '-i', path.join(root, e.file), '-frames:v', '1',
+        png = (await run(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-ss', Math.max(0, t).toFixed(2), '-i', path.join(root, e.file), '-frames:v', '1',
           '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`, '-f', 'image2pipe', '-vcodec', 'png', '-'], {env, encoding: 'buffer', maxBuffer: 1 << 26})).stdout;
         if (!png.length) png = null;
       } catch { png = null; }

@@ -17,7 +17,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch);
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? ''));
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
 const [mode, brand, folder, input] = process.argv.slice(2);
 const opt = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -25,7 +25,7 @@ if (!['voice', 'overlay'].includes(mode) || !brand || !folder || !input) { conso
 const dir = path.join(root, 'edits', brand, folder);
 fs.mkdirSync(dir, {recursive: true});
 const run = (cmd, args) => { const r = spawnSync(cmd, args, {cwd: root, env, encoding: 'utf8', maxBuffer: 1 << 26}); if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1); } return r.stdout; };
-const ff = (args) => run(path.join(BIN, 'ffmpeg'), ['-nostdin', '-v', 'error', '-y', ...args]);
+const ff = (args) => run(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-nostdin', '-v', 'error', '-y', ...args]);
 const src = path.resolve(root, input);
 if (!fs.existsSync(src)) { console.error(`not found: ${input}`); process.exit(1); }
 if (path.resolve(dir).toLowerCase() === path.dirname(src).toLowerCase()) { console.error('keep the source file outside the edit folder'); process.exit(1); }
@@ -35,7 +35,7 @@ if (mode === 'voice') {
   if (opt('--words')) fs.copyFileSync(path.resolve(root, opt('--words')), path.join(dir, 'words.json'));
   else run('node', ['scripts/th-transcribe.mjs', path.join(dir, 'voice.mp3'), path.join(dir, 'words.json')]);
   const w = JSON.parse(fs.readFileSync(path.join(dir, 'words.json'), 'utf8'));
-  if (!w.audio_duration_secs) { w.audio_duration_secs = +run(path.join(BIN, 'ffprobe'), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(dir, 'voice.mp3')]).trim(); fs.writeFileSync(path.join(dir, 'words.json'), JSON.stringify(w, null, 1)); }
+  if (!w.audio_duration_secs) { w.audio_duration_secs = +run(path.join(BIN, 'ffprobe' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(dir, 'voice.mp3')]).trim(); fs.writeFileSync(path.join(dir, 'words.json'), JSON.stringify(w, null, 1)); }
   console.log(run('node', ['scripts/broll-level.mjs', folder, '--edits', `edits/${brand}`]).trim());
   console.log(`ready: edits/${brand}/${folder} (voice.mp3, voice-19lufs.mp3, words.json). Next: th-retime, then write plan.json.`);
 } else {
@@ -45,10 +45,10 @@ if (mode === 'voice') {
   const copy = path.join(copyDir, `${folder}.mp4`);
   if (copy.toLowerCase() === src.toLowerCase()) { console.error('refused: the copy would overwrite the original'); process.exit(1); }
   if (!fs.existsSync(copy)) ff(['-i', src, '-fps_mode', 'passthrough', '-c:v', 'libx264', '-preset', 'fast', '-crf', '15', '-g', '10', '-bf', '0', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', copy]);
-  const probe = JSON.parse(run(path.join(BIN, 'ffprobe'), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', copy]));
+  const probe = JSON.parse(run(path.join(BIN, 'ffprobe' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', copy]));
   const dur = +probe.format.duration, {width, height} = probe.streams[0];
   // 2. one piece: the whole cut, picture and sound as they are
-  const rel = path.relative(root, copy);
+  const rel = path.relative(root, copy).replaceAll('\\', '/');
   fs.writeFileSync(path.join(dir, 'pieces.json'), JSON.stringify({takes: [{file: rel, hdr: false, width, height}], pieces: [{take: 0, file: rel, a: 0, b: +dur.toFixed(4), at: 0, major: true}]}, null, 1));
   fs.writeFileSync(path.join(dir, 'cuts.json'), '[]');
   ff(['-i', copy, '-vn', '-ac', '2', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '256k', path.join(dir, 'voice.mp3')]);
@@ -64,6 +64,6 @@ if (mode === 'voice') {
   const sheet = path.join(tmp, '.index', 'sheets', `${idx?.id}.jpg`);
   if (fs.existsSync(sheet)) fs.copyFileSync(sheet, path.join(dir, 'their-cut-sheet.jpg'));
   fs.rmSync(tmp, {recursive: true, force: true});
-  console.log(`ready: edits/${brand}/${folder}: ${dur.toFixed(2)} s, their cuts at ${(idx?.cuts ?? []).join(', ') || 'none found'} s (their-cuts.json, their-cut-sheet.jpg).`);
+  console.log(`ready: edits/${brand}/${folder}: ${dur.toFixed(2)} s, their cuts: ${(idx?.cuts ?? []).length ? (idx.cuts.join(', ') + ' s') : 'none found'} (their-cuts.json, their-cut-sheet.jpg).`);
   console.log('Next: th-retime --write, th-dropscan, then th-plan.json with "voice": "voice-19lufs.mp3", "tail": 0, "punch": [1, 1], and inserts that start or end on their cuts.');
 }

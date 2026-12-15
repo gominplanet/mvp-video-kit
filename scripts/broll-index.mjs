@@ -58,10 +58,10 @@ const catDir = path.dirname(outDir); // catalog.json and CATALOG.md live next to
 const REJECTED = /-take\d/i;
 const ONLY = opt('only') ?? 'vertical'; // vertical | horizontal | square | all
 const RECUT = args.includes('--recut') ? (opt('recut')?.startsWith('--') ? '' : opt('recut') ?? '') : null; // id prefix, '' = all
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
-const ffprobe = (a) => run(path.join(BIN, 'ffprobe'), a, {env, maxBuffer: 64 << 20});
-const ffmpeg = (a, o = {}) => run(path.join(BIN, 'ffmpeg'), ['-hide_banner', '-nostdin', ...a], {env, maxBuffer: 256 << 20, encoding: 'buffer', ...o});
+const ffprobe = (a) => run(path.join(BIN, 'ffprobe' + (process.platform === 'win32' ? '.exe' : '')), a, {env, maxBuffer: 64 << 20});
+const ffmpeg = (a, o = {}) => run(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-hide_banner', '-nostdin', ...a], {env, maxBuffer: 256 << 20, encoding: 'buffer', ...o});
 const EXT = /\.(mp4|mov|m4v|mkv|webm|avi)$/i;
 const IMG = /\.(png|jpe?g|webp)$/i;
 const POOL = Math.max(2, os.cpus().length - 2); // clips at once; each runs at most 2 one-thread ffmpegs
@@ -328,7 +328,7 @@ async function main() {
   const oldByFile = new Map(old.map((c) => [c.file, c]));
   const files = SOURCES.flatMap(({dir, source, exclude}) => walk(dir, exclude).sort()
     .filter((abs) => !(source === 'ai' && REJECTED.test(path.basename(abs))))
-    .map((abs) => ({abs, source, inSource: path.relative(dir, abs)})));
+    .map((abs) => ({abs, source, inSource: path.relative(dir, abs).replaceAll('\\', '/')})));
   const head = (f) => { const fd = fs.openSync(f, 'r'); const b = Buffer.alloc(1 << 20); const n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd); return b.subarray(0, n); };
   // Same bytes as a file seen earlier (sources are in priority order): skip as a duplicate.
   const seenBySize = new Map();
@@ -348,7 +348,7 @@ async function main() {
     : slug(inSource.replace(/[\\/]/g, '-'));
   const used = new Set(files.map((f) => oldByFile.get(path.relative(root, f.abs))?.id).filter(Boolean));
   const jobs = files.map((f) => {
-    const file = path.relative(root, f.abs);
+    const file = path.relative(root, f.abs).replaceAll('\\', '/');
     const st = fs.statSync(f.abs);
     const prev = oldByFile.get(file);
     let id = prev?.id;
@@ -410,7 +410,7 @@ async function main() {
   // Drop sheets of files that are gone.
   const keep = new Set(entries.filter((e) => e.sheet).map((e) => path.basename(e.sheet)));
   for (const f of fs.readdirSync(path.join(outDir, 'sheets'))) if (!keep.has(f)) fs.rmSync(path.join(outDir, 'sheets', f));
-  fs.writeFileSync(idxFile, JSON.stringify({sources: SOURCES.map((x) => ({dir: path.relative(root, x.dir), source: x.source})), indexed: new Date().toISOString(), clips: entries}, null, 1));
+  fs.writeFileSync(idxFile, JSON.stringify({sources: SOURCES.map((x) => ({dir: path.relative(root, x.dir).replaceAll('\\', '/'), source: x.source})), indexed: new Date().toISOString(), clips: entries}, null, 1));
   const b = await batches(entries.filter((e) => e.sheet));
   const described = writeCatalogMd(entries);
   console.log(JSON.stringify({clips: entries.length, sheeted: entries.filter((e) => e.sheet).length, skipped: entries.filter((e) => !e.sheet).length, new: fresh, unchanged: done, failed, duplicates, batches: b.length, described,

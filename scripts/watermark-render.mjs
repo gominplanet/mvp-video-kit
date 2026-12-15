@@ -22,11 +22,11 @@ const files = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && valued.has
 if (!files.length) { console.error('usage: watermark-render.mjs <video>... [--suffix " - watermarked"] [--text "..."] [--stills 0.4 --sheet out.jpg]'); process.exit(1); }
 const suffix = opt('--suffix') ?? ' - watermarked';
 const text = opt('--text') ?? 'PREVIEW · NOT FOR POSTING';
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
 
 function probe(f) {
-  const r = spawnSync(path.join(BIN, 'ffprobe'), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate:stream_side_data=rotation:format=duration', '-of', 'json', f], {env, encoding: 'utf8'});
+  const r = spawnSync(path.join(BIN, 'ffprobe' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate:stream_side_data=rotation:format=duration', '-of', 'json', f], {env, encoding: 'utf8'});
   const j = JSON.parse(r.stdout);
   const s = j.streams[0], [a, b] = s.r_frame_rate.split('/').map(Number);
   const rot = Math.abs(Number(s.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0)) % 180 === 90;
@@ -46,7 +46,7 @@ try {
     if (path.resolve(out) === path.resolve(f)) throw new Error(`output would replace ${f}`);
     return {f, out, props: {src, text, ...(opt('--opacity') ? {opacity: Number(opt('--opacity'))} : {}), ...probe(f)}};
   });
-  run('npx', ['remotion', 'bundle', 'src/index.ts', '--public-dir', pub, '--out-dir', bundleDir, '--log', 'error']);
+  run(process.execPath, [path.join(root, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'), 'bundle', 'src/index.ts', '--public-dir', pub, '--out-dir', bundleDir, '--log', 'error']);
 
   if (opt('--stills')) {
     const {renderStill, selectComposition} = await import('@remotion/renderer');
@@ -68,7 +68,7 @@ try {
       const propsFile = path.join(tmp, `props-${path.basename(j.props.src)}.json`);
       fs.writeFileSync(propsFile, JSON.stringify(j.props));
       console.log(`${path.basename(j.f)}: ${j.props.width}x${j.props.height}, ${j.props.fps} fps, ${j.props.durationInFrames} frames`);
-      run('npx', ['remotion', 'render', bundleDir, 'Watermark', j.out, `--props=${propsFile}`, '--concurrency=6', '--log=error', '--overwrite']);
+      run(process.execPath, [path.join(root, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'), 'render', bundleDir, 'Watermark', j.out, `--props=${propsFile}`, '--concurrency=6', '--log=error', '--overwrite']);
       console.log(`video: ${j.out}`);
     }
   }

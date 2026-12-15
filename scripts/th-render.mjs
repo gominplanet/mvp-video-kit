@@ -57,7 +57,7 @@ const run = (cmd, a) => { const r = spawnSync(cmd, a, {cwd: root, stdio: 'inheri
 try {
   linkTree(path.join(root, 'public', 'broll-edits', folder), path.join(pub, 'broll-edits', folder));
   if (fs.existsSync(path.join(root, 'public', 'broll-looks'))) linkTree(path.join(root, 'public', 'broll-looks'), path.join(pub, 'broll-looks'));
-  run('npx', ['remotion', 'bundle', 'src/index.ts', '--public-dir', pub, '--out-dir', bundleDir, '--log', 'error']);
+  run(process.execPath, [path.join(root, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'), 'bundle', 'src/index.ts', '--public-dir', pub, '--out-dir', bundleDir, '--log', 'error']);
 
   // Google Fonts can be slow to answer, so 120 s.
   const stills = opt('--stills');
@@ -84,7 +84,7 @@ try {
 
   const out = opt('--out');
   if (out) {
-    run('npx', ['remotion', 'render', bundleDir, 'BrollEdit', out, `--props=${props}`, `--scale=${opt('--scale') ?? 2}`, `--concurrency=${opt('--concurrency') ?? 6}`, '--log=error', '--overwrite', `--timeout=${opt('--timeout') ?? 120000}`]);
+    run(process.execPath, [path.join(root, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'), 'render', bundleDir, 'BrollEdit', out, `--props=${props}`, `--scale=${opt('--scale') ?? 2}`, `--concurrency=${opt('--concurrency') ?? 6}`, '--log=error', '--overwrite', `--timeout=${opt('--timeout') ?? 120000}`]);
     console.log(`video: ${out}`);
     if (args.includes('--flashscan')) run('node', ['scripts/broll-flashscan.mjs', out, props]);
   }

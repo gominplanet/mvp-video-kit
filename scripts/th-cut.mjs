@@ -26,7 +26,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
 const run = (bin, args) => spawnSync(path.join(BIN, bin), args, {env, encoding: 'utf8', maxBuffer: 1 << 28});
 
@@ -170,7 +170,7 @@ kept.forEach((w, i) => {
 // it longer than 0.25 s are cut down to about 0.1 s. Cuts between lines are "major" (th-build changes the zoom
 // there); the small pause trims inside a line are "minor" (same zoom, so the frame doesn't flicker).
 function envelope(file) {
-  const r = spawnSync(path.join(BIN, 'ffmpeg'), ['-hide_banner', '-v', 'error', '-i', file, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 'wav', 'pipe:1'], {env, maxBuffer: 1 << 30});
+  const r = spawnSync(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-hide_banner', '-v', 'error', '-i', file, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 'wav', 'pipe:1'], {env, maxBuffer: 1 << 30});
   const buf = r.stdout;
   if (!buf || buf.length < 100) return null;
   let p = 12;
@@ -263,7 +263,7 @@ segs.length = 0; segs.push(...segs2);
 
 // ---- restarts inside one breath. Each short piece is transcribed on its own; when its
 // words start again in the piece right after it, the first attempt is dropped and the last one kept.
-const WHISPER = ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-cli'].find((x) => fs.existsSync(x));
+const WHISPER = (await import('./lib/tools.mjs')).WHISPER;
 const MODEL = path.join(root, 'models', 'ggml-large-v3-turbo.bin');
 function heard(take, a, b) {
   const tmpw = path.join(dir, `.piece-${process.pid}.wav`);
@@ -341,14 +341,14 @@ const probe = (f) => JSON.parse(run('ffprobe', ['-v', 'error', '-select_streams'
 const takeFiles = cfg.takes.map((tk, ti) => {
   const src = path.join(root, tk.file);
   const pr = probe(src);
-  if (!/arib-std-b67|smpte2084/.test(pr.color_transfer ?? '')) return {file: path.relative(root, src), hdr: false, width: pr.width, height: pr.height};
+  if (!/arib-std-b67|smpte2084/.test(pr.color_transfer ?? '')) return {file: path.relative(root, src).replaceAll('\\', '/'), hdr: false, width: pr.width, height: pr.height};
   const sdr = path.join(dir, `take${ti + 1}-sdr.mp4`);
   if (!fs.existsSync(sdr)) {
     const r = run('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-i', src, '-vf', 'zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p',
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '192k', sdr]);
     if (r.status !== 0) { console.error(r.stderr.slice(-800)); process.exit(1); }
   }
-  return {file: path.relative(root, sdr), hdr: true, width: pr.width, height: pr.height};
+  return {file: path.relative(root, sdr).replaceAll('\\', '/'), hdr: true, width: pr.width, height: pr.height};
 });
 
 // ---- sound: the kept pieces joined, each with a 12 ms fade at both ends so no cut clicks ----

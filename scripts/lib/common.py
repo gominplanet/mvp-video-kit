@@ -2,12 +2,19 @@
 import array, json, math, os, platform, re, shutil, subprocess, tempfile, wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_arch = 'arm64' if platform.machine() == 'arm64' else 'x64'
-B = os.path.join(ROOT, 'node_modules', '@remotion', f'compositor-darwin-{_arch}')
+WIN = os.name == 'nt'
+EXE = '.exe' if WIN else ''
+# npm installs only this computer's compositor: darwin-arm64, darwin-x64, win32-x64-msvc or linux-x64-gnu.
+_rem = os.path.join(ROOT, 'node_modules', '@remotion')
+_comps = sorted(d for d in (os.listdir(_rem) if os.path.isdir(_rem) else []) if d.startswith('compositor-')
+                and os.path.exists(os.path.join(_rem, d, 'ffmpeg' + EXE)))
+B = os.path.join(_rem, _comps[0] if _comps else 'compositor-' + ('win32-x64-msvc' if WIN else 'darwin-' + ('arm64' if platform.machine() == 'arm64' else 'x64')))
 ENV = {**os.environ, 'DYLD_LIBRARY_PATH': B}
-FFMPEG, FFPROBE = os.path.join(B, 'ffmpeg'), os.path.join(B, 'ffprobe')
+FFMPEG, FFPROBE = os.path.join(B, 'ffmpeg' + EXE), os.path.join(B, 'ffprobe' + EXE)
 MODEL = os.path.join(ROOT, 'models', 'ggml-large-v3-turbo.bin')
-WHISPER = next((p for p in ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-cli', shutil.which('whisper-cli') or ''] if p and os.path.exists(p)), None)
+# whisper.cpp: the copy setup.ps1 puts in tools/whisper (Windows), Homebrew's (Mac), or one on the PATH.
+WHISPER = next((p for p in [os.path.join(ROOT, 'tools', 'whisper', 'whisper-cli' + EXE), '/opt/homebrew/bin/whisper-cli',
+                            '/usr/local/bin/whisper-cli', shutil.which('whisper-cli') or ''] if p and os.path.exists(p)), None)
 
 
 def ff(*args):
@@ -46,13 +53,13 @@ def whisper(src, prompt='', words=True):
     t = tempfile.mkdtemp()
     ff('-i', src, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', t + '/a.wav')
     if not words:
-        r = subprocess.run([WHISPER, '-m', MODEL, '-f', t + '/a.wav', '-nt', '-np', '-l', 'en', '--prompt', prompt], capture_output=True, text=True)
+        r = subprocess.run([WHISPER, '-m', MODEL, '-f', t + '/a.wav', '-nt', '-np', '-l', 'en', '--prompt', prompt], capture_output=True, encoding='utf-8', errors='replace')
         shutil.rmtree(t, ignore_errors=True)
         return r.stdout.strip().replace('\n', ' ')
     subprocess.run([WHISPER, '-m', MODEL, '-f', t + '/a.wav', '-l', 'en', '-np', '-ml', '1', '-sow', '-ojf', '-of', t + '/w', '--prompt', prompt],
                    capture_output=True, check=True)
     out = []
-    for s in json.load(open(t + '/w.json'))['transcription']:
+    for s in json.load(open(t + '/w.json', encoding='utf-8'))['transcription']:
         raw = s['text']; txt = raw.strip()
         if not txt or re.fullmatch(r'\[.*\]', txt):
             continue
@@ -78,7 +85,7 @@ def load_brief_rules(brand):
     f = os.path.join(ROOT, 'brands', brand, 'brief.md')
     if not os.path.exists(f):
         return {}
-    m = re.search(r'```json\s*\n(\{.*?\})\s*\n```', open(f).read(), re.S)
+    m = re.search(r'```json\s*\n(\{.*?\})\s*\n```', open(f, encoding='utf-8').read(), re.S)
     return json.loads(m.group(1)) if m else {}
 
 

@@ -10,8 +10,9 @@ plays on to the end: the stretch a-b is heard twice. The rest is fitted with ate
     --total     length of the output (the ring-out after it, with a 0.6 s fade)    --start drop a silent opening
     --lift      T,dB: raise everything before T (output seconds) by dB, for a quiet intro under a hook
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import array, math, os, subprocess, sys, wave
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); B = os.path.join(root, 'node_modules/@remotion/compositor-darwin-' + ('arm64' if __import__('os').uname().machine == 'arm64' else 'x64') + '')
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER; env = ENV
 env = {**os.environ, 'DYLD_LIBRARY_PATH': B}; RATE = 44100
 args = sys.argv[1:]
 def opt(n, d=None):
@@ -20,7 +21,7 @@ def opt(n, d=None):
 loud, want, total, start, lift = float(opt('--loud-end')), float(opt('--want')), float(opt('--total')), float(opt('--start', 0)), opt('--lift')
 src, out = args
 def pcm(rate, ch):
-    t = out + '.t.wav'; subprocess.check_call([B + '/ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', src, '-ac', str(ch), '-ar', str(rate), '-c:a', 'pcm_s16le', t], env=env)
+    t = out + '.t.wav'; subprocess.check_call([FFMPEG, '-nostdin', '-v', 'error', '-y', '-i', src, '-ac', str(ch), '-ar', str(rate), '-c:a', 'pcm_s16le', t], env=env)
     with wave.open(t) as w: a = array.array('h', w.readframes(w.getnframes()))
     os.remove(t); return a
 x, m, HOP = pcm(RATE, 2), pcm(8000, 1), 0.01; h = 80
@@ -82,7 +83,7 @@ y.extend(x[2 * (A - pre):])
 tempo = ((loud - start) + (Bb - A) / RATE) / want
 w1, w2 = out + '.a.wav', out + '.b.wav'
 with wave.open(w1, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(y.tobytes())
-subprocess.check_call([B + '/ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', w1, '-af', f'atempo={tempo:.5f}', '-ar', str(RATE), '-c:a', 'pcm_s16le', w2], env=env)
+subprocess.check_call([FFMPEG, '-nostdin', '-v', 'error', '-y', '-i', w1, '-af', f'atempo={tempo:.5f}', '-ar', str(RATE), '-c:a', 'pcm_s16le', w2], env=env)
 with wave.open(w2) as w: z = array.array('h', w.readframes(w.getnframes()))
 os.remove(w1); os.remove(w2); n = int(total * RATE); z = z[:2 * n] + array.array('h', [0] * max(0, 2 * n - len(z))); f = int(0.6 * RATE); i0 = int(0.01 * RATE)
 T, dB = [float(v) for v in lift.split(',')] if lift else (0, 0); nt, g0 = int(T * RATE), 10 ** (dB / 20)

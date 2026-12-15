@@ -14,10 +14,11 @@ first sound to --post s after its last (--end after the very last word, so the e
 voice-19lufs.mp3, and words.json: the loose words moved onto the new cut, with each piece's first word starting on
 its first sound (whisper pulls a chunk's first word into the pause before it).
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import array, difflib, json, math, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-B = os.path.join(ROOT, 'node_modules/@remotion/compositor-darwin-' + ('arm64' if __import__('os').uname().machine == 'arm64' else 'x64') + '')
+import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER; env = ENV
 ENV = {**os.environ, 'DYLD_LIBRARY_PATH': B}
 FPS, HOP, FADE = 30, 0.01, 0.012
 
@@ -31,12 +32,12 @@ edit = os.path.abspath(args[0]); folder = os.path.basename(edit)
 P = lambda f: os.path.join(edit, f)
 for a, b in (('pieces.json', 'pieces-loose.json'), ('words.json', 'words-loose.json'), ('voice.mp3', 'voice-loose.mp3')):
     if not os.path.exists(P(b)): shutil.copy(P(a), P(b))
-loose = json.load(open(P('pieces-loose.json'))); lw = json.load(open(P('words-loose.json')))
+loose = json.load(open(P('pieces-loose.json'), encoding='utf-8')); lw = json.load(open(P('words-loose.json'), encoding='utf-8'))
 take = loose['takes'][0]['file']
 assert all(p['take'] == 0 for p in loose['pieces']), 'one take only'
 
 def level(f):
-    raw = subprocess.run([B + '/ffmpeg', '-v', 'error', '-i', os.path.join(ROOT, f), '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 'wav', '-'],
+    raw = subprocess.run([FFMPEG, '-v', 'error', '-i', os.path.join(ROOT, f), '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 'wav', '-'],
                          env=ENV, capture_output=True).stdout
     raw = raw[raw.find(b'data') + 8:]; a = array.array('h'); a.frombytes(raw[:len(raw) // 2 * 2]); n = int(16000 * HOP)
     return [10 * math.log10(sum(x * x for x in a[i:i + n]) / n + 1e-9) - 90.3 for i in range(0, len(a) - n, n)]
@@ -123,15 +124,15 @@ segs, at = [], 0.0
 for a, b, s in new:
     segs.append({'take': 0, 'file': take, 'a': round(a, 4), 'b': round(b, 4), 'at': round(at, 4), 'major': True, 'sound': round(s, 3)})
     at += b - a
-json.dump({**loose, 'pieces': segs}, open(P('pieces.json'), 'w'), indent=1)
-json.dump([s['at'] for s in segs[1:]], open(P('cuts.json'), 'w'))
+json.dump({**loose, 'pieces': segs}, open(P('pieces.json'), 'w', encoding='utf-8'), indent=1)
+json.dump([s['at'] for s in segs[1:]], open(P('cuts.json'), 'w', encoding='utf-8'))
 
 fc = ''.join(f"[0:a]atrim=start={s['a']:.4f}:end={s['b']:.4f},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=mono,"
              f"volume='if(lt(t,{FADE}),t/{FADE},if(gt(t,{s['b'] - s['a']:.4f}-{FADE}),max(0,({s['b'] - s['a']:.4f}-t)/{FADE}),1))':eval=frame[a{i}];"
              for i, s in enumerate(segs)) + ''.join(f'[a{i}]' for i in range(len(segs))) + f'concat=n={len(segs)}:v=0:a=1[a]'
-subprocess.run([B + '/ffmpeg', '-hide_banner', '-v', 'error', '-y', '-i', os.path.join(ROOT, take), '-filter_complex', fc, '-map', '[a]',
+subprocess.run([FFMPEG, '-hide_banner', '-v', 'error', '-y', '-i', os.path.join(ROOT, take), '-filter_complex', fc, '-map', '[a]',
                 '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '192k', P('voice.mp3')], env=ENV, check=True)
-lv = subprocess.run(['node', 'scripts/broll-level.mjs', folder, '--edits', os.path.relpath(os.path.dirname(edit), ROOT)], cwd=ROOT, capture_output=True, text=True)
+lv = subprocess.run(['node', 'scripts/broll-level.mjs', folder, '--edits', os.path.relpath(os.path.dirname(edit), ROOT)], cwd=ROOT, capture_output=True, encoding='utf-8', errors='replace')
 if lv.returncode: sys.exit(lv.stderr)
 
 # words: loose cut -> take -> tight cut; a word that falls in a removed pause moves to the nearest kept edge
@@ -151,9 +152,9 @@ for w in lw['words']:
 # whisper on the tight cut, lined up with those words: where they match, whisper's times win (the loose cut's times are
 # off around the pauses that were cut out, where whisper's chunks started)
 heardFile = P('words-heard-tight.json')
-subprocess.run(['node', 'scripts/th-transcribe.mjs', P('voice.mp3'), heardFile], cwd=ROOT, env={**os.environ, 'TH_PROMPT': prompt}, capture_output=True, text=True)
+subprocess.run(['node', 'scripts/th-transcribe.mjs', P('voice.mp3'), heardFile], cwd=ROOT, env={**os.environ, 'TH_PROMPT': prompt}, capture_output=True, encoding='utf-8', errors='replace')
 norm = lambda t: re.sub(r'[^a-z0-9]', '', t.lower())
-heard = [w for w in json.load(open(heardFile))['words'] if norm(w['text'])]
+heard = [w for w in json.load(open(heardFile, encoding='utf-8'))['words'] if norm(w['text'])]
 sm = difflib.SequenceMatcher(a=[norm(w['text']) for w in heard], b=[norm(w['text']) for w in words], autojunk=False)
 matched = 0
 for op, i1, i2, j1, j2 in sm.get_opcodes():
@@ -184,7 +185,7 @@ for i, w in enumerate(words):
     nx = words[i + 1]['start'] if i + 1 < len(words) else at
     w['end'] = round(min(max(w['end'], w['start'] + 0.08), max(nx, w['start'] + 0.08)), 3)
 print(f'  words: {matched} of {len(words)} timed by whisper on the tight cut')
-json.dump({**lw, 'source': lw.get('source', '') + ' + th-tighten.py', 'audio_duration_secs': round(at, 3), 'words': words}, open(P('words.json'), 'w'), indent=1)
+json.dump({**lw, 'source': lw.get('source', '') + ' + th-tighten.py', 'audio_duration_secs': round(at, 3), 'words': words}, open(P('words.json'), 'w', encoding='utf-8'), indent=1)
 
 lp = loose['pieces']; loose_len = lp[-1]['at'] + lp[-1]['b'] - lp[-1]['a']
 print(f"{folder}: {loose_len:.2f}s -> {at:.2f}s, {len(lp)} -> {len(segs)} pieces (gap {opt['gap']}, pre {opt['pre']}, post {opt['post']}); cuts at",

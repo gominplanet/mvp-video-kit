@@ -5,7 +5,7 @@
 // Usage: node scripts/broll-flashscan.mjs renders/<folder>-4k.mp4 edits/<folder>/edit.json
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
-const B = 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '';
+const B = 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '';
 const W = 48, H = 80, N = W * H * 3, w = 24, h = 40, n2 = w * h * 3;
 function analyse(buf, rate) {
   const n = Math.floor(buf.length / N);

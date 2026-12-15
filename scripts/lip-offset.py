@@ -4,12 +4,13 @@ each visual release (shifted by d). The most negative score is the offset. + d =
   scripts/.bin/lip-landmarks <video> > lips.txt  (build: swiftc -O scripts/lip-landmarks.swift -o scripts/.bin/lip-landmarks)
   python3 scripts/lip-offset.py lips.txt <video> [from-to ...]   (env TH=0.038 MAXF=14; EACH=1 lists every closure)
 Run it with 2-3 TH values: a true offset stays put, a syllable-rhythm alias (about +-130 ms) moves around. 0 should be the valley."""
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import sys, subprocess, os, wave, array, math
-B=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','node_modules/@remotion/compositor-darwin-' + ('arm64' if __import__('os').uname().machine == 'arm64' else 'x64') + ''); ENV={**os.environ,'DYLD_LIBRARY_PATH':B}
-lips=[tuple(map(float,l.split())) for l in open(sys.argv[1])]
+import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER; env = ENV
+lips=[tuple(map(float,l.split())) for l in open(sys.argv[1], encoding='utf-8')]
 media=sys.argv[2]; ranges=[tuple(map(float,r.split('-'))) for r in sys.argv[3:]] or [(0,1e9)]
 SR=8000; import tempfile; tmp=os.path.join(tempfile.mkdtemp(),'cl.wav')
-subprocess.run([B+'/ffmpeg','-v','error','-y','-i',media,'-vn','-ac','1','-ar',str(SR),'-c:a','pcm_s16le',tmp],env=ENV,check=True)
+subprocess.run([FFMPEG,'-v','error','-y','-i',media,'-vn','-ac','1','-ar',str(SR),'-c:a','pcm_s16le',tmp],env=ENV,check=True)
 w=wave.open(tmp); a=array.array('h',w.readframes(w.getnframes()))
 hop=40; Lv=[20*math.log10(math.sqrt(sum(x*x for x in a[i:i+80])/80)+1) for i in range(0,len(a)-80,hop)]  # 10 ms windows, 5 ms hop
 def lev(t0,t1):

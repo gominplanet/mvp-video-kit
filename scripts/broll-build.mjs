@@ -348,7 +348,7 @@ const stickerList = fs.existsSync(stickerFile) ? JSON.parse(fs.readFileSync(stic
 const stickers = [];
 // A drawn picture of our own works too, as in th-build: {"file": "assets/drawings/arrow-sign.png", ...} instead of "sticker"
 //. Those are part of one gag, so they don't count as stickers.
-for (const st of plan.stickers ?? []) if (st.file) { st.sticker = path.basename(st.file, '.png'); stickerList[st.sticker] = {file: path.relative(path.join(root, 'assets', 'stickers'), path.join(root, st.file)), kind: 'overlay'}; }
+for (const st of plan.stickers ?? []) if (st.file) { st.sticker = path.basename(st.file, '.png'); stickerList[st.sticker] = {file: path.relative(path.join(root, 'assets', 'stickers'), path.join(root, st.file)).replaceAll('\\', '/'), kind: 'overlay'}; }
 const realStickers = (plan.stickers ?? []).filter((x) => stickerList[x.sticker]?.kind !== 'overlay');
 if (realStickers.length > 1) warnings.push(`${realStickers.length} stickers: they are for sporadic use, one per video at most`);
 if ((plan.stickers ?? []).length - realStickers.length > 3) warnings.push('more than three overlays: keep them for the one or two moments that matter');
@@ -568,7 +568,7 @@ if (plan.look) {
   const thumb = (id, t) => {
     const k = `${id}@${t}`;
     if (!thumbCache.has(k)) {
-      const r = spawnSync(path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '/ffmpeg'), ['-nostdin', '-v', 'error', '-ss', String(t), '-i', path.join(root, clips.get(id)?.file ?? ''), '-frames:v', '1', '-vf', 'scale=36:64:flags=area,format=gray', '-c:v', 'rawvideo', '-f', 'image2pipe', 'pipe:1'], {env: {...process.env, DYLD_LIBRARY_PATH: path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '')}, maxBuffer: 1 << 20});
+      const r = spawnSync(path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '/ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-nostdin', '-v', 'error', '-ss', String(t), '-i', path.join(root, clips.get(id)?.file ?? ''), '-frames:v', '1', '-vf', 'scale=36:64:flags=area,format=gray', '-c:v', 'rawvideo', '-f', 'image2pipe', 'pipe:1'], {env: {...process.env, DYLD_LIBRARY_PATH: path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '')}, maxBuffer: 1 << 20});
       thumbCache.set(k, r.stdout?.length === 36 * 64 ? r.stdout : null);
     }
     return thumbCache.get(k);

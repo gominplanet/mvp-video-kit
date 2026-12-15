@@ -65,7 +65,8 @@ Story and shots
 Footage
 - iPhone HEVC mis-seeks in Remotion: always edit from `prep-footage.mjs` copies (short-GOP H.264, own frame rate).
 - Talking heads recorded with a wireless mic can have the sound 100-150 ms early: check with `lip-offset.py`.
-- This Mac's disk ignores upper/lower case: never write an output where it could land on an input ("Footage" = "footage").
+- This computer's disk ignores upper/lower case (Macs and Windows PCs both do): never write an output where it could
+  land on an input ("Footage" = "footage").
 - Look at a frame every half second of every shot for things the brief bans (other brands' logos, prices, kids, faces).
 
 Compliance

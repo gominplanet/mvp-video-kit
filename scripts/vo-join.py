@@ -12,17 +12,18 @@ its words are matched to whisper's ("2" = "two"), and a word whisper dropped is 
 
   python3 scripts/vo-join.py voiceovers/<brand>/vo-cuts.json A01 edits/<brand>/<folder>
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import array, difflib, json, os, re, subprocess, sys, wave
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-B = os.path.join(root, 'node_modules/@remotion/compositor-darwin-' + ('arm64' if __import__('os').uname().machine == 'arm64' else 'x64') + '')
+import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER; env = ENV
 env = {**os.environ, 'DYLD_LIBRARY_PATH': B}
 RATE = 44100
 
 if len(sys.argv) < 4: sys.exit(__doc__)
 cuts_file, mix, E = sys.argv[1], sys.argv[2], os.path.abspath(sys.argv[3])
-spec = json.load(open(os.path.join(root, cuts_file)))
-wwords = json.load(open(os.path.join(root, spec['words'])))['words']
+spec = json.load(open(os.path.join(root, cuts_file), encoding='utf-8'))
+wwords = json.load(open(os.path.join(root, spec['words']), encoding='utf-8'))['words']
 ids = spec['mixes'][mix]
 G = {'afterHook': 0.4, 'beforeCta': 0.45, 'default': 0.3, **spec.get('gaps', {})}
 
@@ -34,7 +35,7 @@ def toks(word):
 
 os.makedirs(E, exist_ok=True)
 tmp = os.path.join(E, '.src.wav')
-subprocess.check_call([B + '/ffmpeg', '-v', 'error', '-y', '-i', os.path.join(root, spec['src']), '-vn', '-ac', '1', '-ar', str(RATE), '-c:a', 'pcm_s16le', tmp], env=env)
+subprocess.check_call([FFMPEG, '-v', 'error', '-y', '-i', os.path.join(root, spec['src']), '-vn', '-ac', '1', '-ar', str(RATE), '-c:a', 'pcm_s16le', tmp], env=env)
 with wave.open(tmp) as w: src = array.array('h', w.readframes(w.getnframes()))
 os.remove(tmp)
 
@@ -87,9 +88,9 @@ for i, lid in enumerate(ids):
 
 wav = os.path.join(E, '.voice.wav')
 with wave.open(wav, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(out.tobytes())
-subprocess.check_call([B + '/ffmpeg', '-v', 'error', '-y', '-i', wav, '-c:a', 'libmp3lame', '-b:a', '192k', os.path.join(E, 'voice.mp3')], env=env)
+subprocess.check_call([FFMPEG, '-v', 'error', '-y', '-i', wav, '-c:a', 'libmp3lame', '-b:a', '192k', os.path.join(E, 'voice.mp3')], env=env)
 os.remove(wav)
 json.dump({'source': f'{spec["src"]} ({mix}: {" ".join(ids)}), cut by scripts/vo-join.py', 'words': words, 'audio_duration_secs': round(t, 3)},
-          open(os.path.join(E, 'words.json'), 'w'), indent=1)
+          open(os.path.join(E, 'words.json'), 'w', encoding='utf-8'), indent=1)
 print('\n'.join(rep))
 print(f'{mix}: {len(ids)} lines, {t:.2f}s -> {os.path.relpath(E, root)}/voice.mp3, words.json')

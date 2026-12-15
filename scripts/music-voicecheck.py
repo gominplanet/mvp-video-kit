@@ -7,6 +7,7 @@ Whisper listens to the whole track, then to 4 s windows every 3 s at two offsets
   - "Music", silence, or one filler line repeated in every window ("Thank you.") = no voice: fine.
   - Different words in different windows, or the same word in overlapping windows ("oh", "hey") = a voice: don't use it.
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import os, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
 from common import ff, duration, whisper

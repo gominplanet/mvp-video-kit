@@ -6,7 +6,7 @@ import path from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import sharp from 'sharp';
-const run = promisify(execFile), B = path.resolve(import.meta.dirname, '../node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ''), env = {...process.env, DYLD_LIBRARY_PATH: B};
+const run = promisify(execFile), B = path.resolve(import.meta.dirname, '../node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + ''), env = {...process.env, DYLD_LIBRARY_PATH: B};
 const [out, ...rest] = process.argv.slice(2), w = 124, h = 220, tiles = [], jobs = [];
 let wide = 0;
 for (let i = 0; i < rest.length; i += 2) {
@@ -15,7 +15,7 @@ for (let i = 0; i < rest.length; i += 2) {
   wide = Math.max(wide, e.shots.length);
 }
 const work = async (j) => {
-  const {stdout} = await run(path.join(B, 'ffmpeg'), ['-v', 'error', '-ss', j.t.toFixed(3), '-i', j.v, '-frames:v', '1', '-vf', `scale=${w}:${h}`, '-f', 'image2pipe', '-vcodec', 'png', '-'], {env, encoding: 'buffer', maxBuffer: 1 << 26});
+  const {stdout} = await run(path.join(B, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-ss', j.t.toFixed(3), '-i', j.v, '-frames:v', '1', '-vf', `scale=${w}:${h}`, '-f', 'image2pipe', '-vcodec', 'png', '-'], {env, encoding: 'buffer', maxBuffer: 1 << 26});
   const left = j.col * (w + 3), top = j.row * (h + 17);
   tiles.push({input: stdout, left, top: top + 14}, {input: Buffer.from(`<svg width="${w}" height="14"><text x="2" y="11" font-size="11" font-family="Arial" fill="#ffd400">${j.col ? '' : j.name + ' '}${j.t.toFixed(1)}</text></svg>`), left, top});
 };

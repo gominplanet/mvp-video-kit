@@ -15,6 +15,7 @@ The batch file's shape is templates/scripts.json. Checks, per video:
   - no run of 5 words repeated from another video of this brand (this batch or an earlier one), and no ending reused.
 Errors stop the documents; warnings are listed for you to judge.
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import datetime, glob, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
 from common import ROOT, load_brief_rules, toks
@@ -23,7 +24,7 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 if not args:
     sys.exit(__doc__)
 path = os.path.abspath(args[0])
-batch = json.load(open(path))
+batch = json.load(open(path, encoding='utf-8'))
 brand = batch.get('brand') or os.path.basename(os.path.dirname(os.path.dirname(path)))
 R = load_brief_rules(brand)
 if not R:
@@ -44,10 +45,10 @@ def rx(b):
 BANNED = [(b, rx(b)) for b in R.get('bannedWords', [])]
 catalog = {}
 for f in glob.glob(os.path.join(ROOT, 'footage', brand, 'catalog.json')) + glob.glob(os.path.join(ROOT, 'footage', brand, '*', 'catalog.json')):
-    catalog.update(json.load(open(f)))
+    catalog.update(json.load(open(f, encoding='utf-8')))
 index_ids = set()
 for f in glob.glob(os.path.join(ROOT, 'footage', brand, '**', '.index', 'index.json'), recursive=True):
-    index_ids |= {c['id'] for c in json.load(open(f))['clips']}
+    index_ids |= {c['id'] for c in json.load(open(f, encoding='utf-8'))['clips']}
 
 
 def said(line):
@@ -64,7 +65,7 @@ others = []
 for f in glob.glob(os.path.join(ROOT, 'brands', brand, 'scripts', '*.json')):
     if os.path.abspath(f) == path:
         continue
-    for v in json.load(open(f)).get('videos', []):
+    for v in json.load(open(f, encoding='utf-8')).get('videos', []):
         others.append((f'{os.path.basename(f)}:{v["id"]}', v))
 grams = {}
 def five(text):
@@ -182,12 +183,12 @@ for i, v in enumerate(batch['videos']):
         md += ['', f'**Look:** ' + ', '.join(f'{a} {b}' for a, b in v['look'].items() if isinstance(b, (str, int, float)))]
     md += ['']
     tp = f'Video {n}.\n\n' + '\n\n'.join(said(l) for l in v['lines']) + '\n'
-    open(os.path.join(tdir, f'{v["id"]}.txt'), 'w').write(tp)
+    open(os.path.join(tdir, f'{v["id"]}.txt'), 'w', encoding='utf-8').write(tp)
     tele_all.append(tp)
 if missing_shots:
     md += ['## Shots to film', '', '| Video | Line | What to film |', '|---|---|---|'] + [f'| {a} | {b} | {d} |' for a, b, c, d in missing_shots] + ['']
 mdf = os.path.join(outdir, f'{bname}.md')
-open(mdf, 'w').write('\n'.join(md))
-open(os.path.join(ROOT, 'brands', brand, 'teleprompter', f'{bname}.txt'), 'w').write('\n\n'.join(tele_all))
-subprocess.run(['python3', os.path.join(ROOT, 'scripts', 'doc-pdf.py'), mdf], check=True)
+open(mdf, 'w', encoding='utf-8').write('\n'.join(md))
+open(os.path.join(ROOT, 'brands', brand, 'teleprompter', f'{bname}.txt'), 'w', encoding='utf-8').write('\n\n'.join(tele_all))
+subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'doc-pdf.py'), mdf], check=True)
 print(f'wrote {os.path.relpath(mdf[:-3] + ".pdf", ROOT)} and the teleprompter text in {os.path.relpath(tdir, ROOT)}/')

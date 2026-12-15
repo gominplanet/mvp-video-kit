@@ -8,13 +8,14 @@ whisper's DTW time for every word, puts each start at the end of the pause befor
   python3 scripts/th-retime.py <edit-dir> [--write] [--min 0.3]   e.g. edits/acme/2026-01-10-a01-first-video
 
 Lists every word that moves by --min seconds or more. --write saves words.json (the old one is kept once as words-before-retime.json)."""
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import array, difflib, json, math, os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-B = ROOT + '/node_modules/@remotion/compositor-darwin-' + ('arm64' if __import__('os').uname().machine == 'arm64' else 'x64') + ''; ENV = {**os.environ, 'DYLD_LIBRARY_PATH': B}
+import sys as _s, os as _o; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'lib')); from common import B, ENV, FFMPEG, FFPROBE, WHISPER; env = ENV
 MODEL = ROOT + '/models/ggml-large-v3-turbo.bin'; TMP = tempfile.mkdtemp(); HOP = 0.02
 
 def wav(src, a, b, out):
-    subprocess.run([B + '/ffmpeg', '-v', 'error', '-y', '-i', src, '-af', f'atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS', '-ac', '1', '-ar', '16000', out], env=ENV, check=True)
+    subprocess.run([FFMPEG, '-v', 'error', '-y', '-i', src, '-af', f'atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS', '-ac', '1', '-ar', '16000', out], env=ENV, check=True)
 def levels(src, dur):
     wav(src, 0, dur, TMP + '/all.wav'); d = open(TMP + '/all.wav', 'rb').read(); i = d.find(b'data') + 8
     s = array.array('h', d[i:i + (len(d) - i) // 2 * 2]); n = int(16000 * HOP)
@@ -38,9 +39,9 @@ def runs(Q, a, b, least):  # pauses of `least` s or more between a and b
     return r
 def hear(src, a, b):
     wav(src, a, b + 0.1, TMP + '/w.wav')
-    subprocess.run(['whisper-cli', '-m', MODEL, '-f', TMP + '/w.wav', '-l', 'en', '-np', '-ojf', '-of', TMP + '/w', '-dtw', 'large.v3.turbo', '-nfa'], capture_output=True, check=True)
+    subprocess.run([WHISPER, '-m', MODEL, '-f', TMP + '/w.wav', '-l', 'en', '-np', '-ojf', '-of', TMP + '/w', '-dtw', 'large.v3.turbo', '-nfa'], capture_output=True, check=True)
     out = []
-    for seg in json.load(open(TMP + '/w.json'))['transcription']:
+    for seg in json.load(open(TMP + '/w.json', encoding='utf-8'))['transcription']:
         for x in seg['tokens']:
             t = x['text']
             if t.startswith('[_') or not any(c.isalnum() for c in t): continue
@@ -51,7 +52,7 @@ def hear(src, a, b):
 
 def main():
     d = sys.argv[1].rstrip('/'); least = float(sys.argv[sys.argv.index('--min') + 1]) if '--min' in sys.argv else 0.3
-    J = json.load(open(f'{d}/words.json')); W, dur = J['words'], J['audio_duration_secs']
+    J = json.load(open(f'{d}/words.json', encoding='utf-8')); W, dur = J['words'], J['audio_duration_secs']
     src = next(f for f in (f'{d}/voice.mp3', f'{d}/voice-19lufs.mp3') if os.path.exists(f))
     Q = quiet(levels(src, dur)); pauses = runs(Q, 0, dur, 0.16)
     edges, t = [0.0], 0.0                                   # stretches of 6-13 s, cut in the middle of the longest pause
@@ -109,7 +110,7 @@ def main():
     back = [(a['text'], b['text'], b['start']) for a, b in zip(out, out[1:]) if b['start'] < a['start']]
     if back: print('  OUT OF ORDER', back)
     if '--write' in sys.argv and not back:
-        if not os.path.exists(f'{d}/words-before-retime.json'): json.dump(J, open(f'{d}/words-before-retime.json', 'w'), indent=1)
-        json.dump({**J, 'words': out}, open(f'{d}/words.json', 'w'), indent=1); print('  written')
+        if not os.path.exists(f'{d}/words-before-retime.json'): json.dump(J, open(f'{d}/words-before-retime.json', 'w', encoding='utf-8'), indent=1)
+        json.dump({**J, 'words': out}, open(f'{d}/words.json', 'w', encoding='utf-8'), indent=1); print('  written')
     return out
 if __name__ == '__main__': main()

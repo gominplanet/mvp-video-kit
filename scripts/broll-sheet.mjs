@@ -11,7 +11,7 @@ import sharp from 'sharp';
 
 const run = promisify(execFile);
 const root = path.resolve(import.meta.dirname, '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const [video, editFile, out] = process.argv.slice(2);
 if (!out) { console.error('usage: node scripts/broll-sheet.mjs <video.mp4> <edit.json> <out.jpg>'); process.exit(1); }
 const edit = JSON.parse(fs.readFileSync(editFile, 'utf8'));
@@ -21,7 +21,7 @@ const specs = edit.shots.map((s, i) => ({t: (s.from + s.dur * 0.6) / edit.fps, l
 specs.push({t: edit.durationInFrames / edit.fps - 0.1, label: 'last frame'});
 const tiles = [];
 for (const {t, label} of specs) {
-  const {stdout} = await run(path.join(BIN, 'ffmpeg'), ['-v', 'error', '-ss', t.toFixed(3), '-i', video, '-frames:v', '1', '-vf', `scale=${tw}:${th}`, '-f', 'image2pipe', '-vcodec', 'png', '-'], {env: {...process.env, DYLD_LIBRARY_PATH: BIN}, encoding: 'buffer', maxBuffer: 1 << 26});
+  const {stdout} = await run(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-ss', t.toFixed(3), '-i', video, '-frames:v', '1', '-vf', `scale=${tw}:${th}`, '-f', 'image2pipe', '-vcodec', 'png', '-'], {env: {...process.env, DYLD_LIBRARY_PATH: BIN}, encoding: 'buffer', maxBuffer: 1 << 26});
   const svg = `<svg width="${tw}" height="${th}" xmlns="http://www.w3.org/2000/svg">
     <rect x="0" y="0" width="${tw}" height="${safe}" fill="#000" fill-opacity="0.35"/><rect x="0" y="${th - safe}" width="${tw}" height="${safe}" fill="#000" fill-opacity="0.35"/>
     <line x1="0" y1="${safe}" x2="${tw}" y2="${safe}" stroke="#00e5ff" stroke-width="1.5"/><line x1="0" y1="${th - safe}" x2="${tw}" y2="${th - safe}" stroke="#00e5ff" stroke-width="1.5"/>

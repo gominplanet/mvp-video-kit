@@ -10,7 +10,7 @@ licences allow. Prices change: check each site.
 | **Claude** (Pro or Max) | yes | Claude Code does the work | Pro works. A batch of 10 videos is a lot of work for Claude; on Pro you may hit the usage limit and wait for it to reset. Max gives much more room. |
 | **ElevenLabs** | optional | voiceovers in your voice clone | Uses your own credits per voiceover. A clone needs a paid plan. Only use it where the brief allows AI voices. |
 | **vidIQ** | optional | a new instrumental per video | Uses your vidIQ credits per track. Only where the brief allows AI music. |
-| Everything else | free | Remotion, whisper.cpp, FFmpeg, fonts | Runs on your Mac; nothing is uploaded. |
+| Everything else | free | Remotion, whisper.cpp, FFmpeg, fonts | Runs on your computer; nothing is uploaded. |
 
 ## Remotion's licence (read this)
 

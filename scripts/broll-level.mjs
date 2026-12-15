@@ -7,9 +7,9 @@ import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 
 const root = path.resolve(import.meta.dirname, '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
-const ff = (args) => spawnSync(path.join(BIN, 'ffmpeg'), ['-hide_banner', '-nostdin', ...args], {env, encoding: 'utf8', maxBuffer: 1 << 26});
+const ff = (args) => spawnSync(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-hide_banner', '-nostdin', ...args], {env, encoding: 'utf8', maxBuffer: 1 << 26});
 
 const argv = process.argv.slice(2);
 const ei = argv.indexOf('--edits');

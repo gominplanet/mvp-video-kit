@@ -10,12 +10,18 @@ Chrome profile is never touched. The Markdown subset: # headings, - and 1. lists
 and a line <!-- pagebreak --> to start a new page.
 Lists don't nest: an indented line or paragraph under a list item ends the list.
 """
+import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import html, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Google Chrome in headless mode with a throwaway profile (the user's own profile is never opened).
 # Remotion's chrome-headless-shell hangs on --print-to-pdf, so Google Chrome itself is used.
-CHROME = next((p for p in ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', os.path.expanduser('~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')] if os.path.exists(p)), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+_pf = [os.environ.get(k, '') for k in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA')]
+CHROME = next((p for p in ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', os.path.expanduser('~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')]
+               + [os.path.join(d, 'Google', 'Chrome', 'Application', 'chrome.exe') for d in _pf if d]
+               # Windows: Microsoft Edge prints PDFs the same way and is always there.
+               + [os.path.join(d, 'Microsoft', 'Edge', 'Application', 'msedge.exe') for d in _pf if d]
+               if os.path.exists(p)), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 
 CSS = """
 @page { size: Letter; margin: 15mm 15mm 16mm; }
@@ -103,13 +109,13 @@ def md_to_html(md, title):
 def print_pdf(html_text, pdf_path):
     import shutil
     pdf_path = os.path.abspath(pdf_path)
-    with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False) as f:
+    with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as f:
         f.write(html_text); tmp = f.name
     profile = tempfile.mkdtemp()
     try:
         if os.path.exists(pdf_path): os.unlink(pdf_path)
         r = subprocess.run([CHROME, '--headless=new', '--disable-gpu', f'--user-data-dir={profile}', '--no-first-run', '--no-default-browser-check',
-                            '--no-pdf-header-footer', f'--print-to-pdf={pdf_path}', f'file://{tmp}'], capture_output=True, text=True, timeout=90)
+                            '--no-pdf-header-footer', f'--print-to-pdf={pdf_path}', __import__('pathlib').Path(tmp).as_uri()], capture_output=True, encoding='utf-8', errors='replace', timeout=90)
         if not os.path.exists(pdf_path):
             raise RuntimeError(r.stderr[-800:])
     finally:
@@ -120,7 +126,7 @@ def print_pdf(html_text, pdf_path):
 if __name__ == '__main__':
     src = sys.argv[1]
     pdf = os.path.splitext(src)[0] + '.pdf'
-    text = open(src).read()
+    text = open(src, encoding='utf-8').read()
     if src.endswith('.md'):
         title = (re.search(r'^#\s+(.*)', text, re.M) or [None, os.path.basename(src)])[1]
         text = md_to_html(text, title)

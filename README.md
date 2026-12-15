@@ -1,6 +1,6 @@
 # MVP Video Kit
 
-**Edit your UGC brand videos with Claude Code, on your own Mac.** From [MVP Affiliate](https://mvpaffiliate.io) · free
+**Edit your UGC brand videos with Claude Code, on your own Mac or Windows PC.** From [MVP Affiliate](https://mvpaffiliate.io) · free
 TRYBE app at [trybemvp.com](https://trybemvp.com).
 
 You drop your clips in a folder and paste a brand's brief. Claude writes the scripts from the footage you really have,
@@ -32,8 +32,9 @@ Every video is checked before it's called done:
 2. **Install** (once, about 15 minutes): follow [docs/setup-guide.pdf](docs/setup-guide.pdf).
 3. **First video** (about 30 minutes): follow [docs/quick-start.pdf](docs/quick-start.pdf).
 
-You need a Mac (Apple silicon or Intel, macOS 13 or newer), Claude Code with a Claude Pro or Max plan, and about 5 GB
-free. Windows is planned: see [docs/windows-later.md](docs/windows-later.md).
+You need a Mac (Apple silicon or Intel, macOS 13 or newer) or a Windows 10/11 PC (64-bit Intel or AMD), Claude Code
+with a Claude Pro or Max plan, and about 5 GB free. On Windows, three Mac extras aren't available yet: see
+[docs/windows.md](docs/windows.md).
 
 ## The commands you'll use in Claude Code
 

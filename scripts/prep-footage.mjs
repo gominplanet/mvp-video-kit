@@ -16,7 +16,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch);
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? ''));
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
 const args = process.argv.slice(2);
 const [inArg, outArg] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1] === '--width'));
@@ -41,7 +41,7 @@ for (const f of files) {
   const out = path.join(outDir, `${idOf(f)}.mp4`);
   if (inputs.has(out.toLowerCase())) { console.error(`refused: ${out} would overwrite an original`); process.exit(1); }
   if (fs.existsSync(out)) { skipped++; continue; }
-  const pr = JSON.parse(spawnSync(path.join(BIN, 'ffprobe'), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,color_transfer:stream_side_data=rotation', '-of', 'json', f], {env, encoding: 'utf8'}).stdout).streams?.[0] ?? {};
+  const pr = JSON.parse(spawnSync(path.join(BIN, 'ffprobe' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,color_transfer:stream_side_data=rotation', '-of', 'json', f], {env, encoding: 'utf8'}).stdout).streams?.[0] ?? {};
   const rot = Math.abs(+((pr.side_data_list ?? []).find((x) => x.rotation !== undefined)?.rotation ?? 0)) % 180 === 90;
   const w = rot ? pr.height : pr.width;
   const vf = [];
@@ -49,7 +49,7 @@ for (const f of files) {
   if (!keep && w > maxW) vf.push(`scale=${maxW}:-2`);
   vf.push('scale=out_range=tv', 'format=yuv420p'); // video range: some phone clips decode as full range (yuvj)
   const tmp = out + '.part.mp4';
-  const r = spawnSync(path.join(BIN, 'ffmpeg'), ['-nostdin', '-v', 'error', '-y', '-i', f, '-vf', vf.join(','), '-fps_mode', 'passthrough',
+  const r = spawnSync(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-nostdin', '-v', 'error', '-y', '-i', f, '-vf', vf.join(','), '-fps_mode', 'passthrough',
     '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '10', '-bf', '0', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp], {env, encoding: 'utf8'});
   if (r.status !== 0) { fs.rmSync(tmp, {force: true}); console.error(`${path.relative(root, f)}: ${r.stderr.trim().split('\n').at(-1)}`); continue; }

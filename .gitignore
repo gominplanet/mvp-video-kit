@@ -20,3 +20,4 @@ brands/*
 
 !public/README.md
 scripts/.bin/
+tools/

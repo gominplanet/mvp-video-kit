@@ -42,7 +42,7 @@ import {fileURLToPath} from 'node:url';
 import {checkKit, isAndroid, WORD_TIMED, SENTENCE_STYLES} from './kit-names.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
 const folder = process.argv[2];
 if (!folder) { console.error('usage: th-build.mjs <edit-folder> [--edits <dir>]'); process.exit(1); }
@@ -112,11 +112,11 @@ function clip(ref) {
   if (c) return {id: c.id, file: c.file, width: c.width, height: c.height, duration: c.duration, product: !!catalog[c.id]?.product, app: /screenrecording|screen-recording|\bapp\b/.test(c.id) || /screen recording/.test((catalog[c.id]?.tags ?? []).join(' ')), android: isAndroid(c.id, catalog[c.id])};
   const file = path.isAbsolute(ref) ? ref : path.join(root, ref);
   if (!fs.existsSync(file)) { errors.push(`clip "${ref}" not found`); return null; }
-  const p = JSON.parse(spawnSync(path.join(BIN, 'ffprobe'), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:stream_side_data=rotation:format=duration', '-of', 'json', file], {env, encoding: 'utf8'}).stdout);
+  const p = JSON.parse(spawnSync(path.join(BIN, 'ffprobe' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:stream_side_data=rotation:format=duration', '-of', 'json', file], {env, encoding: 'utf8'}).stdout);
   const st = p.streams?.[0] ?? {};
   // Phones often store portrait video as landscape plus a 90-degree rotation flag: use the size as shown.
   const rot = Math.abs(+((st.side_data_list ?? []).find((x) => x.rotation !== undefined)?.rotation ?? 0)) % 180 === 90;
-  return {id: path.basename(file).replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_-]+/g, '-'), file: path.relative(root, file), width: rot ? st.height : st.width, height: rot ? st.width : st.height, duration: +p.format?.duration || 0,
+  return {id: path.basename(file).replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_-]+/g, '-'), file: path.relative(root, file).replaceAll('\\', '/'), width: rot ? st.height : st.width, height: rot ? st.width : st.height, duration: +p.format?.duration || 0,
     product: false, app: /screen|app/i.test(path.basename(file)), android: /android/i.test(ref)};
 }
 const pubDir = path.join(root, 'public', 'broll-edits', folder);

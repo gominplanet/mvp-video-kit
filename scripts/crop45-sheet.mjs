@@ -11,7 +11,7 @@ import sharp from 'sharp';
 
 const run = promisify(execFile);
 const root = path.resolve(import.meta.dirname, '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const args = process.argv.slice(2);
 const [video, editFile, out] = args;
 const max = args.includes('--max') ? +args[args.indexOf('--max') + 1] : 18;
@@ -36,7 +36,7 @@ const W = 220, H = 275, per = 9, lab = 24;
 const tiles = [];
 for (const [i, m] of marks.entries()) {
   const t = Math.max(0, Math.min(total - 0.05, m.t));
-  const {stdout} = await run(path.join(BIN, 'ffmpeg'), ['-v', 'error', '-ss', t.toFixed(3), '-i', video, '-frames:v', '1',
+  const {stdout} = await run(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-ss', t.toFixed(3), '-i', video, '-frames:v', '1',
     '-vf', `crop=iw:trunc(iw*5/4/2)*2:0:trunc((ih-iw*5/4)/4)*2,scale=${W}:${H}`, '-f', 'image2pipe', '-vcodec', 'png', '-'],
     {env: {...process.env, DYLD_LIBRARY_PATH: BIN}, encoding: 'buffer', maxBuffer: 1 << 26});
   const x = (i % per) * (W + 4), y = Math.floor(i / per) * (H + lab + 4);

@@ -17,24 +17,24 @@ import {spawn, spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + '');
+const BIN = path.join(root, 'node_modules/@remotion/compositor-' + process.platform + '-' + process.arch + ({win32: '-msvc', linux: '-gnu'}[process.platform] ?? '') + '');
 const env = {...process.env, DYLD_LIBRARY_PATH: BIN};
-const FF = path.join(BIN, 'ffmpeg');
+const FF = path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : ''));
 const [inArg, outArg] = process.argv.slice(2);
 if (!inArg || !outArg) { console.error('usage: th-transcribe.mjs <audio-or-video> <words.json>'); process.exit(1); }
 const mp3 = path.resolve(inArg), outFile = path.resolve(outArg);
 if (!fs.existsSync(mp3)) { console.error(`not found: ${inArg}`); process.exit(1); }
 const model = path.join(root, 'models', 'ggml-large-v3-turbo.bin');
-const cli = ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-cli'].find((p) => fs.existsSync(p));
-if (!cli) { console.error('whisper-cli not found: run ./setup.sh (it installs whisper.cpp with Homebrew)'); process.exit(1); }
-if (!fs.existsSync(model)) { console.error(`model missing: ${path.relative(root, model)} (run ./setup.sh)`); process.exit(1); }
+const cli = (await import('./lib/tools.mjs')).WHISPER;
+if (!cli) { console.error('whisper-cli not found: run the installer again (setup.sh on a Mac, setup.cmd on Windows)'); process.exit(1); }
+if (!fs.existsSync(model)) { console.error(`model missing: ${path.relative(root, model)} (run the installer again: setup.sh on a Mac, setup.cmd on Windows)`); process.exit(1); }
 const t0 = Date.now();
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'th-transcribe-'));
 const wav = path.join(tmp, 'all.wav');
 let r = spawnSync(FF, ['-hide_banner', '-v', 'error', '-y', '-i', mp3, '-vn', '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav], {env, encoding: 'utf8'});
 if (r.status !== 0) { console.error(r.stderr); process.exit(1); }
-const total = +JSON.parse(spawnSync(path.join(BIN, 'ffprobe'), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', wav], {env, encoding: 'utf8'}).stdout).format.duration;
+const total = +JSON.parse(spawnSync(path.join(BIN, 'ffprobe' + (process.platform === 'win32' ? '.exe' : '')), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', wav], {env, encoding: 'utf8'}).stdout).format.duration;
 
 // 1. Speech chunks between real pauses.
 function silences(file, from, to, noise, d) {
