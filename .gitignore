@@ -19,3 +19,4 @@ brands/*
 .DS_Store
 
 !public/README.md
+scripts/.bin/
