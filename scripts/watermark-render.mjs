@@ -68,7 +68,7 @@ try {
       const propsFile = path.join(tmp, `props-${path.basename(j.props.src)}.json`);
       fs.writeFileSync(propsFile, JSON.stringify(j.props));
       console.log(`${path.basename(j.f)}: ${j.props.width}x${j.props.height}, ${j.props.fps} fps, ${j.props.durationInFrames} frames`);
-      run(process.execPath, [path.join(root, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'), 'render', bundleDir, 'Watermark', j.out, `--props=${propsFile}`, '--concurrency=6', '--log=error', '--overwrite']);
+      run(process.execPath, [path.join(root, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'), 'render', bundleDir, 'Watermark', j.out, `--props=${propsFile}`, `--concurrency=${Math.max(1, Math.min(6, os.cpus().length))}`, '--log=error', '--overwrite']);
       console.log(`video: ${j.out}`);
     }
   }

@@ -8,7 +8,7 @@
 //   [--edits edits/<brand>] the folder of edit folders; [--no-captions] the same edit without its captions;
 //   [--clean] no captions, titles or any other overlay: clean footage with its grade and sound
 //   [--scale 1] a 1080p preview instead of 4K (previews only, such as the look-kit showcase; deliverables stay 4K)
-//   [--timeout 900000] [--concurrency 3] when the Mac is busy with other renders and frames time out (defaults 120000, 6)
+//   [--timeout 900000] [--concurrency 3] when the computer is busy with other renders and frames time out (defaults 120000, and 6 or the number of cores, whichever is lower)
 // Both can be given in one call (stills first). The video is 4K (--scale=2), using remotion.config.ts.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -84,7 +84,7 @@ try {
 
   const out = opt('--out');
   if (out) {
-    run(process.execPath, [path.join(root, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'), 'render', bundleDir, 'BrollEdit', out, `--props=${props}`, `--scale=${opt('--scale') ?? 2}`, `--concurrency=${opt('--concurrency') ?? 6}`, '--log=error', '--overwrite', `--timeout=${opt('--timeout') ?? 120000}`]);
+    run(process.execPath, [path.join(root, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'), 'render', bundleDir, 'BrollEdit', out, `--props=${props}`, `--scale=${opt('--scale') ?? 2}`, `--concurrency=${opt('--concurrency') ?? Math.max(1, Math.min(6, os.cpus().length))}`, '--log=error', '--overwrite', `--timeout=${opt('--timeout') ?? 120000}`]);
     console.log(`video: ${out}`);
     if (args.includes('--flashscan')) run('node', ['scripts/broll-flashscan.mjs', out, props]);
   }
