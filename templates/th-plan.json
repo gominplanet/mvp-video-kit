@@ -1,0 +1,23 @@
+{
+  "_about": "Talking-head plan: edits/<brand>/<folder>/th-plan.json, after th-cut (or th-handcut) and th-tighten made pieces.json, cuts.json, words.json and the voice. Build: node scripts/th-build.mjs <folder> --edits edits/<brand> --index footage/<brand>/.index/index.json",
+  "brand": "acme",
+  "voice": "voice-19lufs.mp3",
+  "punch": [1, 1.1],
+  "focus": [50, 40],
+  "captions": true,
+  "captionY": 0.78,
+  "captionReplace": {"Acmee": "Acme"},
+  "bannedWords": ["guaranteed"],
+  "mustSay": [],
+  "beds": [{"file": "music/acme/music-a02.mp3", "at": 0, "volume": 0.15}],
+  "inserts": [
+    {"type": "cutaway", "clip": "img-0612", "in": 0.6, "word": "basket", "lead": 0.1, "to": "fire"},
+    {"type": "phone", "clip": "screen-app", "in": 2.0, "word": "app", "dur": 2.5, "frame": "stage", "frameLabel": "THE APP"}
+  ],
+  "look": {
+    "font": "bricolage", "grade": "natural", "captionStyle": "pop",
+    "titles": [{"style": "sticker", "text": "THREE THINGS\nI QUIT", "at": 0.1, "dur": 2.2, "y": 0.62}],
+    "punch": [{"word": "Come"}],
+    "cta": {"variant": "pill", "text": "LINK BELOW", "color": "#ff4d6d", "capY": 0.68}
+  }
+}

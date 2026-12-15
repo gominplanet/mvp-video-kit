@@ -1,0 +1,27 @@
+{
+  "_about": "One batch of scripts for one brand. /write-videos writes it; scripts/script-check.py checks it and makes the PDF; plan-from-scripts.py turns it into plans. Save as brands/<brand>/scripts/<batch>.json.",
+  "brand": "acme",
+  "title": "January: five unique videos",
+  "voice": "elevenlabs",
+  "_voice": "elevenlabs (your clone, only if the brief allows AI voices) or record (you read them; the PDF gets a recording page)",
+  "spellings": ["Acme", "Acme Pro"],
+  "videos": [
+    {
+      "id": "A01",
+      "title": "Nothing falls through",
+      "angle": "problem/fix: small food falls through the grill",
+      "format": "broll",
+      "speaker": "Sam",
+      "hook_screen": "STOP FEEDING\nYOUR GRILL",
+      "lines": [
+        {"say": "Our grill used to eat more vegetables than we did.", "shot": {"clip": "img-0604", "in": 1.7, "note": "the knife comes down"}, "screen": ""},
+        {"say": "Now they go in here.", "shot": {"clip": "img-0612", "in": 0.6}},
+        {"say": "And they roll right over the fire.", "missing": "the basket rolling over the flames, close, from the side"},
+        {"say": "Link below.", "shot": {"clip": "img-0632", "in": 2.0}}
+      ],
+      "look": {"font": "lilita", "grade": "warm", "captionStyle": "wordbox", "captionColor": "#ffd400"},
+      "music": "upbeat acoustic pop, instrumental, no vocals",
+      "folder": ""
+    }
+  ]
+}

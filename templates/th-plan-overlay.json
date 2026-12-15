@@ -1,0 +1,17 @@
+{
+  "_about": "Overlays on the creator's own finished cut (edit-setup.mjs overlay made pieces.json, words.json, their-cuts.json). Picture and sound stay theirs: no punch-ins at cuts, no tail. Every insert starts or ends exactly on one of their cuts (their-cuts.json), or at least 1 s away from one.",
+  "brand": "acme",
+  "voice": "voice-19lufs.mp3",
+  "tail": 0,
+  "punch": [1, 1],
+  "captions": true,
+  "captionY": 0.74,
+  "inserts": [
+    {"type": "cutaway", "clip": "img-0631", "in": 1.0, "at": 8.6, "dur": 3.0}
+  ],
+  "look": {
+    "font": "poppins", "captionStyle": "outline",
+    "titles": [{"style": "stackbox", "text": "!THREE THINGS\nI *quit*", "at": 0.1, "dur": 2.5, "y": 0.3, "accent": "#EC1D1D"}],
+    "cta": {"variant": "arrow", "text": "LINK BELOW", "capY": 0.6}
+  }
+}

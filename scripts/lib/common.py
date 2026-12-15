@@ -1,0 +1,92 @@
+"""Shared helpers for the kit's Python scripts: Remotion's bundled ffmpeg/ffprobe, the local whisper, sound as numbers."""
+import array, json, math, os, platform, re, shutil, subprocess, tempfile, wave
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_arch = 'arm64' if platform.machine() == 'arm64' else 'x64'
+B = os.path.join(ROOT, 'node_modules', '@remotion', f'compositor-darwin-{_arch}')
+ENV = {**os.environ, 'DYLD_LIBRARY_PATH': B}
+FFMPEG, FFPROBE = os.path.join(B, 'ffmpeg'), os.path.join(B, 'ffprobe')
+MODEL = os.path.join(ROOT, 'models', 'ggml-large-v3-turbo.bin')
+WHISPER = next((p for p in ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-cli', shutil.which('whisper-cli') or ''] if p and os.path.exists(p)), None)
+
+
+def ff(*args):
+    subprocess.run([FFMPEG, '-nostdin', '-v', 'error', '-y', *args], env=ENV, check=True)
+
+
+def duration(f):
+    return float(subprocess.check_output([FFPROBE, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], env=ENV))
+
+
+def pcm(src, rate=16000):
+    """Mono 16-bit samples of any audio or video file."""
+    t = tempfile.mktemp(suffix='.wav')
+    ff('-i', src, '-vn', '-ac', '1', '-ar', str(rate), '-c:a', 'pcm_s16le', t)
+    with wave.open(t) as w:
+        a = array.array('h', w.readframes(w.getnframes()))
+    os.remove(t)
+    return a
+
+
+def write_wav(samples, rate, path):
+    with wave.open(path, 'w') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(samples.tobytes())
+
+
+def levels(a, rate=16000, hop_s=0.01):
+    """dB level of every 10 ms frame."""
+    hop = int(rate * hop_s)
+    return [20 * math.log10(max(1, math.sqrt(sum(x * x for x in a[i:i + hop]) / hop))) for i in range(0, len(a) - hop + 1, hop)]
+
+
+def whisper(src, prompt='', words=True):
+    """Whisper on a file: word list [{text, start, end}] (words=True) or plain text."""
+    if not WHISPER or not os.path.exists(MODEL):
+        raise SystemExit('whisper is not installed: run ./setup.sh')
+    t = tempfile.mkdtemp()
+    ff('-i', src, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', t + '/a.wav')
+    if not words:
+        r = subprocess.run([WHISPER, '-m', MODEL, '-f', t + '/a.wav', '-nt', '-np', '-l', 'en', '--prompt', prompt], capture_output=True, text=True)
+        shutil.rmtree(t, ignore_errors=True)
+        return r.stdout.strip().replace('\n', ' ')
+    subprocess.run([WHISPER, '-m', MODEL, '-f', t + '/a.wav', '-l', 'en', '-np', '-ml', '1', '-sow', '-ojf', '-of', t + '/w', '--prompt', prompt],
+                   capture_output=True, check=True)
+    out = []
+    for s in json.load(open(t + '/w.json'))['transcription']:
+        raw = s['text']; txt = raw.strip()
+        if not txt or re.fullmatch(r'\[.*\]', txt):
+            continue
+        a, b = s['offsets']['from'] / 1000, s['offsets']['to'] / 1000
+        if out and not raw.startswith(' '):
+            out[-1]['text'] += txt; out[-1]['end'] = b
+        else:
+            out.append({'text': txt, 'start': a, 'end': b})
+    shutil.rmtree(t, ignore_errors=True)
+    return out
+
+
+def tok(t):
+    return re.sub(r"[^a-z0-9']", '', t.lower().replace('’', "'"))
+
+
+def toks(text):
+    return [x for x in (tok(w) for w in re.sub(r'[-—–/]', ' ', text).split()) if x]
+
+
+def load_brief_rules(brand):
+    """The ```json rules block of brands/<brand>/brief.md (written by /new-brand)."""
+    f = os.path.join(ROOT, 'brands', brand, 'brief.md')
+    if not os.path.exists(f):
+        return {}
+    m = re.search(r'```json\s*\n(\{.*?\})\s*\n```', open(f).read(), re.S)
+    return json.loads(m.group(1)) if m else {}
+
+
+NUMWORDS = {str(i): w for i, w in enumerate('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split())}
+NUMWORDS.update({'30': 'thirty', '40': 'forty', '50': 'fifty', '60': 'sixty', '90': 'ninety', '100': 'hundred'})
+
+
+def same_words(a, b):
+    """Two token lists say the same thing (digits and number words count as equal)."""
+    n = lambda ts: [NUMWORDS.get(t, t) for t in ts]
+    return n(a) == n(b)

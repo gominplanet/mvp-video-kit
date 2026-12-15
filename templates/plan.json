@@ -1,0 +1,29 @@
+{
+  "_about": "B-roll ad plan: edits/<brand>/<folder>/plan.json. Build: node scripts/broll-build.mjs <folder> --edits edits/<brand> --index footage/<brand>/.index/index.json",
+  "brand": "acme",
+  "width": 1080, "height": 1920, "fps": 30,
+  "voice": "voice-19lufs.mp3",
+  "tail": 0.8,
+  "captions": true,
+  "captionY": 0.72,
+  "captionReplace": {"Acmee": "Acme"},
+  "captionKeep": ["Acme Pro"],
+  "bannedWords": ["guaranteed", "cure", "/\\bbest ever\\b/"],
+  "mustSay": [{"name": "free returns", "any": ["free returns"]}],
+  "productFreeUntil": 0,
+  "unique": false,
+  "beds": [{"file": "music/acme/music-a01.mp3", "volume": 0.18, "fadeOut": 0.8}],
+  "lines": [
+    {"text": "Our grill used to eat more vegetables than we did.", "shots": [{"clip": "img-0604", "in": 1.7}]},
+    {"text": "Now they go in here.", "shots": [{"clip": "img-0612", "in": 0.6, "zoom": "in"}]},
+    {"text": "Link below.", "shots": [{"clip": "img-0632", "in": 2.0, "focus": [50, 40]}]}
+  ],
+  "look": {
+    "font": "lilita", "grade": "warm", "captionStyle": "wordbox", "captionColor": "#ffd400",
+    "titles": [{"style": "highlight", "text": "STOP FEEDING\nYOUR GRILL", "at": 0.1, "dur": 2.4, "y": 0.27, "color": "#ffd400"}],
+    "features": [{"text": "Dishwasher safe", "word": "dishwasher", "y": 0.2}],
+    "accents": [{"type": "arrow", "word": "here", "x": 0.62, "y": 0.6, "dir": "upleft", "text": "this"}],
+    "cta": {"word": "Link", "variant": "pill", "text": "LINK BELOW", "color": "#111111"},
+    "disclaimer": {"text": "Results vary.", "word": "Link"}
+  }
+}

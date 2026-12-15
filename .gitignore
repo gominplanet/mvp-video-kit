@@ -1,0 +1,21 @@
+# your media and work stay on your computer, never in the repo
+node_modules/
+models/*.bin
+public/broll-edits/
+footage/*
+!footage/README.md
+edits/*
+!edits/README.md
+renders/*
+!renders/README.md
+music/*
+!music/README.md
+voiceovers/*
+!voiceovers/README.md
+brands/*
+!brands/_template/
+!brands/README.md
+*.part.mp4
+.DS_Store
+
+!public/README.md

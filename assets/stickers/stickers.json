@@ -1,0 +1,4 @@
+{
+ "_about": "Your own transparent PNG stickers (optional): put the PNGs in this folder and list them here. Use at most one per video. \"product\": true marks a sticker that names the product (it follows productFreeUntil).",
+ "example-sticker": {"file": "example-sticker.png", "text": "WHAT IT SAYS", "fits": "when to use it", "product": false}
+}

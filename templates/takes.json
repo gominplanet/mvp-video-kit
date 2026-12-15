@@ -1,0 +1,8 @@
+{
+  "_about": "Talking-head takes for th-cut: edits/<brand>/<folder>/takes.json. Words per take come from: node scripts/th-transcribe.mjs <take.mp4> edits/<brand>/<folder>/take1-words.json",
+  "script": {"file": "brands/acme/scripts/2026-01-five.json", "id": "A02"},
+  "takes": [{"file": "footage/acme/h264/take-a02.mp4", "words": "take1-words.json"}],
+  "productWords": ["Acme"],
+  "maxPause": 0.35,
+  "keepPause": 0.1
+}
