@@ -46,7 +46,7 @@ Get-ChildItem -LiteralPath $Kit -Recurse -File -ErrorAction SilentlyContinue | U
 # ---- Node.js, Python, Git, Visual C++ runtime ----
 Step 'Node.js, Python and Git'
 $nodeOk = $false
-if (Has 'node') { $v = (& node -p 'process.versions.node.split(".")[0]'); $nodeOk = ([int]$v -ge 18) }
+if (Has 'node') { $v = "$(& node -v)".TrimStart('v').Split('.')[0]; $nodeOk = ([int]$v -ge 18) }
 if (-not $nodeOk) { Winget-Install 'OpenJS.NodeJS.LTS' 'Node.js' }
 if (-not (Has 'node')) { Fail 'Node.js did not install. Install the LTS version from nodejs.org, then double-click setup.cmd again.' }
 
@@ -55,7 +55,7 @@ function Find-Python {
     if (Has $c[0]) {
       try {
         $args2 = @(); if ($c.Count -gt 1) { $args2 += $c[1] }
-        $exe = (& $c[0] @args2 -c 'import sys; print(sys.executable if sys.version_info >= (3, 9) else "")' 2>$null)
+        $exe = (& $c[0] @args2 -c 'import sys; print(sys.executable if sys.version_info >= (3, 9) else str())' 2>$null)
         if ($LASTEXITCODE -eq 0 -and $exe -and (Test-Path $exe) -and ($exe -notmatch 'WindowsApps')) { return $exe.Trim() }
       } catch { }
     }
@@ -85,6 +85,8 @@ if (-not (Test-Path $py3)) {
   }
 }
 Add-UserPath $pyDir
+$where3 = (& where.exe python3 2>$null) -join ', '
+Write-Host "python3: $where3"
 # Python reads and prints text as UTF-8 (the kit's scripts also ask for it themselves).
 [Environment]::SetEnvironmentVariable('PYTHONUTF8', '1', 'User'); $env:PYTHONUTF8 = '1'
 

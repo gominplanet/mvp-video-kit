@@ -4,7 +4,8 @@
 # saying: "This is my test video. The colors change in the second shot. That is the whole test."
 set -euo pipefail
 echo "== setup check"
-node scripts/setup-check.mjs --no-render | tee check.txt
+node scripts/setup-check.mjs --no-render > check.txt || true   # it exits 1 while CLAUDE.md isn't filled in
+cat check.txt
 if grep "NO " check.txt | grep -v "CLAUDE.md"; then echo "setup check failed"; exit 1; fi
 echo "== tools"; python3 --version; node --version
 python3 -c "import sys; sys.path.insert(0,'scripts/lib'); import common; print(common.FFMPEG, common.WHISPER)"

@@ -12,14 +12,19 @@ const rows = [];
 // status: ok, NO (to fix) or -- (doesn't apply to this computer)
 const ok = (name, good, fix) => rows.push([good ? 'ok ' : 'NO ', name, good ? '' : fix]);
 const na = (name, why) => rows.push(['-- ', name, why]);
-const runs = (cmd, args) => { const r = spawnSync(cmd, args, {encoding: 'utf8', timeout: 20000}); return r.status === 0 ? (r.stdout + r.stderr).trim() : null; };
+let lastRun = '';
+const runs = (cmd, args) => {
+  const r = spawnSync(cmd, args, {encoding: 'utf8', timeout: 60000});
+  lastRun = r.error ? r.error.message : `exit ${r.status}: ${(r.stdout + r.stderr).trim().split(/\r?\n/).slice(-2).join(' / ')}`;
+  return r.status === 0 ? r.stdout.trim() : null;
+};
 const exists = (p) => fs.existsSync(path.join(root, p));
 const again = WIN ? 'double-click setup.cmd again' : 'run ./setup.sh again';
 
 ok('Node.js 18+', +process.versions.node.split('.')[0] >= 18, again);
 // Claude runs the Python scripts as "python3" on both systems (setup.cmd adds a python3 next to Windows' python).
 const py = runs('python3', ['-c', 'import sys; print(sys.version_info >= (3, 9))']);
-ok('python3 (3.9 or newer)', py === 'True', WIN ? `${again}; if it still fails, turn off "App execution aliases" for python in Windows Settings` : 'brew install python');
+ok('python3 (3.9 or newer)', py === 'True', `(${py === 'True' ? '' : lastRun}) ` + (WIN ? `${again}; if it still fails, turn off "App execution aliases" for python in Windows Settings` : 'brew install python'));
 ok('whisper-cli (speech to text)', !!WHISPER, WIN ? again : 'brew install whisper-cpp');
 const m = path.join(root, 'models/ggml-large-v3-turbo.bin');
 ok('speech model', fs.existsSync(m) && fs.statSync(m).size > 1e9, `${again} (it downloads models/ggml-large-v3-turbo.bin)`);
