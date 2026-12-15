@@ -27,8 +27,10 @@ Every video is checked before it's called done:
 
 ## Get started
 
-1. **Install** (once, about 15 minutes): follow [docs/setup-guide.pdf](docs/setup-guide.pdf).
-2. **First video** (about 30 minutes): follow [docs/quick-start.pdf](docs/quick-start.pdf).
+1. **Download**: on [github.com/gominplanet/mvp-video-kit](https://github.com/gominplanet/mvp-video-kit), click
+   the green **Code** button, then **Download ZIP**. No GitHub account needed.
+2. **Install** (once, about 15 minutes): follow [docs/setup-guide.pdf](docs/setup-guide.pdf).
+3. **First video** (about 30 minutes): follow [docs/quick-start.pdf](docs/quick-start.pdf).
 
 You need a Mac (Apple silicon or Intel, macOS 13 or newer), Claude Code with a Claude Pro or Max plan, and about 5 GB
 free. Windows is planned: see [docs/windows-later.md](docs/windows-later.md).
@@ -74,5 +76,5 @@ Your footage, edits, renders, music and briefs stay on your computer: `.gitignor
 
 ## Licence
 
-Free for invited creators. Don't resell or redistribute it. See [LICENSE.md](LICENSE.md), and
+Free to download, use and share, including for paid creator work. Don't sell it or pass it off as your own. See [LICENSE.md](LICENSE.md), and
 [docs/costs-and-licences.md](docs/costs-and-licences.md) for Remotion's licence and what each service costs.

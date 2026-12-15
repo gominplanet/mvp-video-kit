@@ -19,16 +19,18 @@ with the kit.
 
 ## 2. Put the kit in a folder
 
-You received the kit as a zip file or a private GitHub repository.
+1. Go to **github.com/gominplanet/mvp-video-kit**, click the green **Code** button, then **Download ZIP**. You don't
+   need a GitHub account.
+2. Double-click the zip in your Downloads. You get a folder called `mvp-video-kit-main`.
+3. Move that folder to a simple place, for example your home folder or Documents. Don't keep it in iCloud Drive or
+   Dropbox: syncing big video files slows everything down. You can rename it `mvp-video-kit` if you like.
 
-- **Zip:** double-click it, then move the `mvp-video-kit` folder to a simple place, for example your home folder or
-  Documents. Don't keep it in iCloud Drive or Dropbox: syncing big video files slows everything down.
-- **GitHub:** in the Code tab, choose your folder, then ask Claude: "clone <the repo link> here".
+(Know git? You can clone the repository instead, and pull updates later.)
 
 ## 3. Run the installer
 
 The first time, run it in **Terminal**: Homebrew asks for your Mac password, and only Terminal can ask you for it.
-Open Terminal (Applications, then Utilities), then type `cd ` (with a space) and drag the `mvp-video-kit` folder onto
+Open Terminal (Applications, then Utilities), then type `cd ` (with a space) and drag the kit folder onto
 the window, press Return, and run:
 
 ```bash

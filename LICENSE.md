@@ -4,16 +4,17 @@ Copyright © 2026 MVP Affiliate. All rights reserved, except as granted below.
 
 ## What you may do
 
-- Use the kit for free to make videos for yourself, your own channels and the brands you work with, including paid
-  creator work (TRYBE and other programs).
-- Change it for your own use: add looks, scripts and skills.
-- Keep it in your own **private** repository.
+- Download and use the kit for free to make videos for yourself, your own channels and the brands you work with,
+  including paid creator work (TRYBE and other programs).
+- Change it for your own use: add looks, scripts and skills. Forking it on GitHub is fine.
+- Share it: send people the link to this repository, or a copy with this licence and the MVP Affiliate credit left in.
 
 ## What you may not do
 
 - Sell, rent, sublicense or bundle the kit, or any part of it, in a paid product, course or service.
-- Share it, publish it or put it in a public repository. Point people to MVP Affiliate instead.
-- Remove this licence or the MVP Affiliate credit from the README.
+- Pass it off as your own, or remove this licence or the MVP Affiliate credit from the README.
+
+This is not an open-source licence: every right not granted here stays with MVP Affiliate.
 
 The videos you make with it are yours.
 

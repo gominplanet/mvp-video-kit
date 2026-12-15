@@ -1,6 +1,6 @@
 # Costs and licences
 
-The kit itself is free for invited creators (see LICENSE.md). Here is what the tools around it cost and what their
+The kit itself is free to download, use and share (see LICENSE.md); just don't sell it. Here is what the tools around it cost and what their
 licences allow. Prices change: check each site.
 
 ## What you pay for
