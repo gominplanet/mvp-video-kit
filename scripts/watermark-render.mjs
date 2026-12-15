@@ -33,7 +33,15 @@ function probe(f) {
   const fps = Math.round((a / b) * 1000) / 1000;
   return {width: rot ? s.height : s.width, height: rot ? s.width : s.height, fps, durationInFrames: Math.floor(Number(j.format.duration) * fps)};
 }
-const run = (cmd, a) => { const r = spawnSync(cmd, a, {cwd: root, stdio: 'inherit'}); if (r.status !== 0) throw new Error(`${cmd} ${a[0]} failed (${r.status})`); };
+// A render is tried twice: on a slow or busy computer the render browser can take too long to start.
+const run = (cmd, a) => {
+  for (let i = 1; ; i++) {
+    const r = spawnSync(cmd, a, {cwd: root, stdio: 'inherit'});
+    if (r.status === 0) return;
+    if (i >= 2 || !a.includes('render')) throw new Error(`${cmd} ${a[0]} failed (${r.status})`);
+    console.error('render failed, trying once more...');
+  }
+};
 
 const tmp = fs.mkdtempSync(path.join((process.platform === 'win32' ? (fs.mkdirSync(path.join(root, '.tmp'), {recursive: true}), path.join(root, '.tmp')) : os.tmpdir()), 'wm-render-'));
 const pub = path.join(tmp, 'public'), bundleDir = path.join(tmp, 'bundle');

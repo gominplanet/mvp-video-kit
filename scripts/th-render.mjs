@@ -52,7 +52,15 @@ function linkTree(src, dst) {
     else { try { fs.linkSync(fs.realpathSync(s), d); } catch { fs.copyFileSync(s, d); } }
   }
 }
-const run = (cmd, a) => { const r = spawnSync(cmd, a, {cwd: root, stdio: 'inherit'}); if (r.status !== 0) throw new Error(`${cmd} ${a[0]} failed (${r.status})`); };
+// A render is tried twice: on a slow or busy computer the render browser can take too long to start.
+const run = (cmd, a) => {
+  for (let i = 1; ; i++) {
+    const r = spawnSync(cmd, a, {cwd: root, stdio: 'inherit'});
+    if (r.status === 0) return;
+    if (i >= 2 || !a.includes('render')) throw new Error(`${cmd} ${a[0]} failed (${r.status})`);
+    console.error('render failed, trying once more...');
+  }
+};
 
 try {
   linkTree(path.join(root, 'public', 'broll-edits', folder), path.join(pub, 'broll-edits', folder));
