@@ -21,3 +21,4 @@ brands/*
 !public/README.md
 scripts/.bin/
 tools/
+.tmp/

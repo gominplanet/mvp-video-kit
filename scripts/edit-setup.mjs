@@ -56,8 +56,8 @@ if (mode === 'voice') {
   const w = JSON.parse(fs.readFileSync(path.join(dir, 'words.json'), 'utf8')); w.audio_duration_secs = +dur.toFixed(3); fs.writeFileSync(path.join(dir, 'words.json'), JSON.stringify(w, null, 1));
   console.log(run('node', ['scripts/broll-level.mjs', folder, '--edits', `edits/${brand}`]).trim());
   // 3. their cuts: index the copy alone (frame-accurate cut finding, plus a contact sheet to look at)
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'their-cut-'));
-  fs.linkSync(copy, path.join(tmp, `${folder}.mp4`));
+  const tmp = fs.mkdtempSync(path.join((process.platform === 'win32' ? (fs.mkdirSync(path.join(root, '.tmp'), {recursive: true}), path.join(root, '.tmp')) : os.tmpdir()), 'their-cut-'));
+  try { fs.linkSync(copy, path.join(tmp, `${folder}.mp4`)); } catch { fs.copyFileSync(copy, path.join(tmp, `${folder}.mp4`)); }
   run('node', ['scripts/broll-index.mjs', '--dir', tmp, '--out', path.join(tmp, '.index'), '--only', 'all']);
   const idx = JSON.parse(fs.readFileSync(path.join(tmp, '.index', 'index.json'), 'utf8')).clips[0];
   fs.writeFileSync(path.join(dir, 'their-cuts.json'), JSON.stringify(idx?.cuts ?? [], null, 1));

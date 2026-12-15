@@ -23,7 +23,7 @@ const opt = (k) => { const i = args.indexOf(k); return i > 0 ? args[i + 1] : und
 // --edits <dir>: the folder holding the edit folders (default edits; usually edits/<brand>).
 const editsDir = path.resolve(root, opt('--edits') ?? 'edits');
 if (!folder || !fs.existsSync(path.join(editsDir, folder, 'edit.json'))) { console.error('usage: th-render.mjs <edit-folder> [--edits <dir>] [--stills t,t] [--out file.mp4]; run th-build first'); process.exit(1); }
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'th-render-'));
+const tmp = fs.mkdtempSync(path.join((process.platform === 'win32' ? (fs.mkdirSync(path.join(root, '.tmp'), {recursive: true}), path.join(root, '.tmp')) : os.tmpdir()), 'th-render-'));
 // --no-captions: the same edit with no captions.
 let props = path.join(editsDir, folder, 'edit.json');
 if (args.includes('--no-captions')) {

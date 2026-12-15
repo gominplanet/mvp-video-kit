@@ -35,7 +35,7 @@ function probe(f) {
 }
 const run = (cmd, a) => { const r = spawnSync(cmd, a, {cwd: root, stdio: 'inherit'}); if (r.status !== 0) throw new Error(`${cmd} ${a[0]} failed (${r.status})`); };
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wm-render-'));
+const tmp = fs.mkdtempSync(path.join((process.platform === 'win32' ? (fs.mkdirSync(path.join(root, '.tmp'), {recursive: true}), path.join(root, '.tmp')) : os.tmpdir()), 'wm-render-'));
 const pub = path.join(tmp, 'public'), bundleDir = path.join(tmp, 'bundle');
 try {
   fs.mkdirSync(path.join(pub, 'wm'), {recursive: true});

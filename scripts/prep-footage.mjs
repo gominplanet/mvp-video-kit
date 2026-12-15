@@ -34,6 +34,7 @@ const walk = (d) => fs.readdirSync(d, {withFileTypes: true}).flatMap((e) => {
   return VIDEO.test(e.name) ? [p] : [];
 });
 const files = walk(inDir);
+const rel = (p) => path.relative(root, p).replaceAll('\\', '/');   // printed paths work in bash on Windows too
 const idOf = (f) => path.relative(inDir, f).replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const inputs = new Set(files.map((f) => f.toLowerCase()));
 let done = 0, skipped = 0;
@@ -52,9 +53,9 @@ for (const f of files) {
   const r = spawnSync(path.join(BIN, 'ffmpeg' + (process.platform === 'win32' ? '.exe' : '')), ['-nostdin', '-v', 'error', '-y', '-i', f, '-vf', vf.join(','), '-fps_mode', 'passthrough',
     '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '10', '-bf', '0', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp], {env, encoding: 'utf8'});
-  if (r.status !== 0) { fs.rmSync(tmp, {force: true}); console.error(`${path.relative(root, f)}: ${r.stderr.trim().split('\n').at(-1)}`); continue; }
+  if (r.status !== 0) { fs.rmSync(tmp, {force: true}); console.error(`${rel(f)}: ${r.stderr.trim().split('\n').at(-1)}`); continue; }
   fs.renameSync(tmp, out);
   done++;
-  console.log(`${path.relative(root, f)} -> ${path.relative(root, out)}`);
+  console.log(`${rel(f)} -> ${rel(out)}`);
 }
-console.log(`${done} copied, ${skipped} already there. Next: node scripts/broll-index.mjs --dir ${path.relative(root, outDir)} --out ${path.relative(root, path.join(path.dirname(outDir), '.index'))}`);
+console.log(`${done} copied, ${skipped} already there. Next: node scripts/broll-index.mjs --dir ${rel(outDir)} --out ${rel(path.join(path.dirname(outDir), '.index'))}`);
