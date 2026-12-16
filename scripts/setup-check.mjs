@@ -68,8 +68,11 @@ if (!process.argv.includes('--no-render') && rows.slice(0, 6).every((r) => r[0] 
   if (r.status === 0) r = run(['scripts/th-render.mjs', 'setup-test', '--edits', 'edits/_test', '--scale', '0.5', '--out', 'renders/_test/setup-test.mp4']);
   ok('test render (renders/_test/setup-test.mp4)', r.status === 0 && exists('renders/_test/setup-test.mp4'), (r.stderr || r.stdout || '').trim().split('\n').slice(-6).join('\n      '));
 }
-console.log('\nMVP Video Kit · setup check\n');
+const {version} = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+console.log(`\nMVP Video Kit ${version} · setup check\n`);
 for (const [s, n, f] of rows) console.log(`  ${s} ${n}${f ? `\n      ${s === '-- ' ? '' : 'fix: '}${f}` : ''}`);
 const bad = rows.filter((r) => r[0] === 'NO ').length;
 console.log(bad ? `\n${bad} to fix. Ask Claude: "run /setup-check and help me fix it".` : '\nAll set. In Claude Code, try /new-brand.');
+const update = spawnSync(process.execPath, [path.join(root, 'scripts', 'update-kit.mjs'), '--quiet'], {encoding: 'utf8', timeout: 10000}).stdout?.trim();
+if (update) console.log(`\n${update}`);
 process.exit(bad ? 1 : 0);

@@ -225,7 +225,7 @@ See the QA list in section 9. Claude reports what each check found, not what it 
 - **A fixed video goes up as a revision of its own submission, never as a new upload.**
 - **Claude never submits, posts or messages a brand without your yes.**
 
-Every correction you or the brand make becomes a written rule (in `brief.md` for one brand, or `CLAUDE.md` for everything), with the reason, so it's checked next time.
+Every correction you or the brand make becomes a written rule (in `brief.md` for one brand, or "My own rules" in `CLAUDE.md` for everything), with the reason, so it's checked next time.
 
 ---
 

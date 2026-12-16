@@ -9,7 +9,7 @@ Read `docs/script-writing.md` and `docs/hooks-and-variations.md` first, and `bra
 `footage/<brand>/catalog.json` every time. No catalog yet? Run `/catalog-footage` first.
 
 1. **Check the session.** ElevenLabs tools present? vidIQ tools present? The brief's `aiVoice`, `aiMusic`, `music`.
-   Decide voice (`elevenlabs` or `record`) and music (vidIQ, their tracks, or none) by the table in CLAUDE.md, and say
+   Decide voice (`elevenlabs` or `record`) and music (vidIQ, their tracks, or none) by the table in docs/kit-rules.md, and say
    which in one line. If the brief bans AI and the connector is on, tell them you'll use their own voice instead.
 2. **Ask only what you can't decide:** how many videos, who speaks (one voice, or two for duets), any angle they want
    (holiday, gift, sale). Use AskUserQuestion with your recommendation first.

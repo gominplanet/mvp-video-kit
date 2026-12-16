@@ -90,5 +90,5 @@ Claude fixes it and renders it again. It keeps the earlier version if you ask.
 - One brand, one short folder name (`acme`, not `Acme Co. Holiday`).
 - Keep each brief's PDF or screenshots in `brands/<brand>/brief/`; paste updates as they come.
 - Tell Claude when a sale ends: it will list which videos mention it.
-- Every time you correct something ("never put text over my face"), ask Claude to add it to CLAUDE.md. That's how the
-  kit learns your taste.
+- Every time you correct something ("never put text over my face"), ask Claude to add it to "My own rules" in
+  CLAUDE.md. That's how the kit learns your taste, and kit updates never touch that file.

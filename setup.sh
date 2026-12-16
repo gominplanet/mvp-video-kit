@@ -7,7 +7,7 @@ set -e
 cd "$(dirname "$0")"
 say() { printf '\n\033[1m== %s\033[0m\n' "$1"; }
 
-if [ "$(uname)" != "Darwin" ]; then echo "This installer is for macOS. See docs/windows-later.md."; exit 1; fi
+if [ "$(uname)" != "Darwin" ]; then echo "This installer is for macOS. See docs/windows.md."; exit 1; fi
 
 say "Xcode command line tools (Swift, git)"
 if ! xcode-select -p >/dev/null 2>&1; then

@@ -1,6 +1,6 @@
 {
   "name": "mvp-video-kit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "MVP Video Kit: edit UGC brand videos with Claude Code on your own Mac or Windows PC (B-roll ads, talking heads, overlays on your own cut).",
   "scripts": {

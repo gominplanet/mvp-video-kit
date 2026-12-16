@@ -29,7 +29,7 @@ with the kit.
    `C:\Users\you\mvp-video-kit` is best). Don't keep it in iCloud Drive, OneDrive or Dropbox: syncing big video files
    slows everything down. You can rename it `mvp-video-kit` if you like.
 
-(Know git? You can clone the repository instead, and pull updates later.)
+(Know git? You can clone the repository instead, and update with `git pull`.)
 
 ## 3. Run the installer
 
@@ -103,6 +103,17 @@ In the Claude app, open Settings, then Connectors:
 
 Both use your own accounts and credits. You don't need either: without ElevenLabs, you record your own voiceovers;
 without vidIQ, you add your own royalty-free music or go voice-only. Run `/setup-check` again to see what Claude sees.
+
+## 7. Updates
+
+Your copy of the kit doesn't update by itself. `/setup-check` tells you when a new version is out. To get it, tell Claude:
+
+> Update the kit.
+
+It takes a minute or two. Claude shows you what's new first, then replaces only the kit's own files. Your footage, brands,
+voiceovers, music, edits, finished videos and `CLAUDE.md` aren't touched, and if you had Claude change the kit itself (a new
+title style, for example), your change is kept. The old files are saved in a folder called `.kit-backup`. If you don't like
+the new version, say "undo the kit update".
 
 ## If something goes wrong
 

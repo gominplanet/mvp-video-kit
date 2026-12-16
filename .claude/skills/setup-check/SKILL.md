@@ -11,10 +11,11 @@ description: Check that the MVP Video Kit is installed and working on this Mac o
    yourself; if Homebrew, Xcode tools or a Windows installer need a password, tell them exactly what to run and where.
    On Windows, a tool that's installed but "not found" usually means the Claude app was open during setup: ask them to
    quit and reopen it. Rows marked `--` don't apply to this computer (the Mac extras on Windows): not a problem.
-3. Connectors: check whether this session has the ElevenLabs tools (`creative_generate_speech`) and the vidIQ tools
+3. If the last line says a new version of the kit is out, mention it and offer `/update-kit`.
+4. Connectors: check whether this session has the ElevenLabs tools (`creative_generate_speech`) and the vidIQ tools
    (`vidiq_generate_music`). Report each as on or off and what it means:
    - ElevenLabs on: Claude can voice scripts in their own voice clone (only where a brief allows AI voices).
    - ElevenLabs off: Claude writes a recording sheet and they record their own voice (always works).
    - vidIQ on: one fresh instrumental per video. Off: they drop royalty-free tracks in music/<brand>/, or go voice-only.
    Connectors are added in the Claude app (Settings, Connectors); they are optional.
-4. End with what they can do next: `/new-brand` to start their first brand.
+5. End with what they can do next: `/new-brand` to start their first brand.

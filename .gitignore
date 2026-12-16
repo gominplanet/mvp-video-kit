@@ -21,4 +21,5 @@ brands/*
 !public/README.md
 scripts/.bin/
 tools/
+.kit-backup/
 .tmp/

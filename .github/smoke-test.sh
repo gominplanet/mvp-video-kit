@@ -50,4 +50,5 @@ python3 -c "import sys; sys.path.insert(0,'scripts/lib'); import common; common.
 python3 scripts/music-fit.py renders/_test/tone.mp3 25 renders/_test/tone-fit.mp3
 python3 scripts/doc-pdf.py docs/quick-start.md
 test -s docs/quick-start.pdf
+bash .github/update-test.sh
 echo "== all passed"

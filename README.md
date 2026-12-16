@@ -49,6 +49,7 @@ with a Claude Pro or Max plan, and about 5 GB free. On Windows, three Mac extras
 | `/talking-head` | cuts your takes to camera |
 | `/overlay-cut` | finishes a video you edited yourself |
 | `/check-render` | runs every check on a finished video |
+| `/update-kit` | gets the newest version of the kit, and leaves your work alone |
 | `/looks` | a preview reel of every font, title, caption and colour style |
 
 Or just say what you want: "make 5 videos for acme from the new footage", "finish my cut in Downloads", "the hook title
@@ -66,7 +67,8 @@ A brief that bans AI voices or music always wins over a connector.
 
 ## What's inside
 
-- `CLAUDE.md`: your editing rules (fill in "About me" first).
+- `CLAUDE.md`: about you, your own rules and your brands (fill in "About me" first). It loads the kit's rules from
+  `docs/kit-rules.md`.
 - `.claude/skills/`: the commands above.
 - `scripts/`: the tools (cutting, transcribing, building, rendering, checking).
 - `src/`: the Remotion video template and the look kit.
@@ -74,6 +76,18 @@ A brief that bans AI voices or music always wins over a connector.
 - `templates/`, `brands/_template/`: starting files.
 
 Your footage, edits, renders, music and briefs stay on your computer: `.gitignore` keeps them out of any repo.
+
+## Updates
+
+Downloaded kits don't update by themselves. When there's a new version, `/setup-check` says so; tell Claude "update the kit".
+It replaces only the kit's own files. Your footage, brands, voiceovers, music, edits, videos and `CLAUDE.md` stay as they
+are, changes you made to the kit are kept or merged, the old files are backed up, and you can undo it. What's new is in
+[CHANGELOG.md](CHANGELOG.md).
+
+**Have version 1.0?** (There's no `/update-kit` command.) Open your kit in Claude Code and paste this once:
+
+> Download https://raw.githubusercontent.com/gominplanet/mvp-video-kit/main/scripts/update-kit.mjs into this kit's scripts
+> folder, then run node scripts/update-kit.mjs, show me what it says, and update the kit.
 
 ## Licence
 
