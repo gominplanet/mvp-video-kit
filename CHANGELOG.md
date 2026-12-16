@@ -9,6 +9,7 @@ To get the newest version, say "update the kit" to Claude. Your own work is neve
 - `/setup-check` tells you when a new version is out.
 - The kit's editing rules moved from CLAUDE.md to docs/kit-rules.md, so updates can improve them. CLAUDE.md is all yours:
   about you, your own rules and your brands.
+- PDFs: long list items no longer break in two, so numbered steps count up properly.
 
 ## 1.0.0 (2026-12-15)
 

@@ -8,7 +8,7 @@ Uses Google Chrome headless with a throwaway profile, so nothing extra is instal
 Chrome profile is never touched. The Markdown subset: # headings, - and 1. lists,
 - [ ] checkboxes, **bold**, *italic*, `code`, [links](url), ``` code blocks ```, > notes, | tables |, paragraphs,
 and a line <!-- pagebreak --> to start a new page.
-Lists don't nest: an indented line or paragraph under a list item ends the list.
+Lists don't nest. An indented line right under a list item continues it; a blank line or a table ends the list.
 """
 import sys as _sy; [_x.reconfigure(encoding='utf-8', errors='replace') for _x in (_sy.stdout, _sy.stderr) if hasattr(_x, 'reconfigure')]  # Windows consoles default to cp1252
 import html, os, re, subprocess, sys, tempfile
@@ -94,11 +94,15 @@ def md_to_html(md, title):
             items = []
             while i < len(lines) and re.match(r'^\s*([-*]|\d+\.)\s+', lines[i]):
                 body = re.sub(r'^\s*([-*]|\d+\.)\s+', '', lines[i])
+                # an indented line right under an item is the rest of its text
+                while i + 1 < len(lines) and re.match(r'^\s+\S', lines[i + 1]) and not re.match(r'^\s*([-*]\s|\d+\.\s|\||```|>)', lines[i + 1]):
+                    i += 1; body += ' ' + lines[i].strip()
                 box = body.startswith('[ ] ')
                 items.append(f'<li class="box">{inline(body[4:])}</li>' if box else f'<li>{inline(body)}</li>')
                 i += 1
             tag = 'ol' if ordered else 'ul'
-            out.append(f'<{tag}>' + ''.join(items) + f'</{tag}>')
+            start = ' start="%s"' % re.match(r'^\s*(\d+)', ln).group(1) if ordered else ''
+            out.append(f'<{tag}{start}>' + ''.join(items) + f'</{tag}>')
             continue
         para = []
         while i < len(lines) and lines[i].strip() and not re.match(r'^(#{1,3}\s|\s*([-*]|\d+\.)\s|\s*\||```|>)', lines[i]):
